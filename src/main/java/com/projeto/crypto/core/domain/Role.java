@@ -1,5 +1,10 @@
 package com.projeto.crypto.core.domain;
 
-public enum Role {
-    ADMIN, USER
+import io.javalin.security.RouteRole;
+
+
+public enum Role implements RouteRole {
+    ADMIN,
+    USER,
+    ANYONE
 }
