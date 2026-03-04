@@ -36,10 +36,9 @@ public class App {
             configurarBanco(dotenv);
             registrarServicos();
 
-            Javalin app = criarInstanciaJavalin();
+            Javalin app = inicializarJavalin();
             configurarRotas(app);
 
-            app.start(PORTA_PADRAO);
             logger.info("Servidor online na porta {}", PORTA_PADRAO);
         } catch (Exception e) {
             logger.error("Erro fatal na inicialização: ", e);
@@ -65,14 +64,14 @@ public class App {
         userController = new UserController(userService);
     }
 
-    //todo: verificar melhor depois tive que achar outra maneira pq talvez a versao do javalin tava dando uns conflitos
-    private static Javalin criarInstanciaJavalin() {
+    private static Javalin inicializarJavalin() {
         return Javalin.create(config -> {
             config.requestLogger.http((ctx, ms) -> {
                 logger.info("HTTP {} {} - {}ms", ctx.method(), ctx.path(), ms);
             });
+
             config.fileRenderer(new JavalinThymeleaf(configurarThymeleaf()));
-        });
+        }).start(PORTA_PADRAO);
     }
 
     private static void configurarRotas(Javalin app) {
