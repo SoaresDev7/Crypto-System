@@ -20,4 +20,5 @@ public class AuthController {
 
         ctx.json(Map.of("token", token));
     }
+
 }

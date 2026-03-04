@@ -2,9 +2,11 @@ package com.projeto.crypto;
 
 import com.projeto.crypto.api.controllers.AuthController;
 import com.projeto.crypto.api.controllers.UserController;
+import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.AuthService;
 import com.projeto.crypto.core.usecase.services.UserService;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
+import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.javalin.Javalin;
@@ -23,7 +25,8 @@ public class App {
     private static UserService userService;
     private static AuthController authController;
     private static UserController userController;
-
+    private static EmailService emailService;
+    private static JwtProvider jwtProvider;
 
     public static void main(String[] args) {
         try {
@@ -43,28 +46,21 @@ public class App {
         }
     }
 
-    private static Dotenv configurarAmbiente() {
-        logger.debug("Carregando variáveis de ambiente...");
-        return Dotenv.load();
-    }
+    private static Dotenv configurarAmbiente() { return Dotenv.load(); }
 
     private static void configurarBanco(Dotenv dotenv) {
-        logger.info("Executando migrações do banco de dados...");
-        Flyway flyway = Flyway.configure()
+        Flyway.configure()
                 .dataSource(dotenv.get("DB_URL"), dotenv.get("DB_USER"), dotenv.get("DB_PASS"))
-                .load();
-        flyway.migrate();
+                .load().migrate();
     }
 
     private static void registrarServicos() {
-        logger.info("Registrando serviços e controladores...");
         var userRepository = new UserRepositoryImpl();
-        var jwtProvider = new JwtProvider();
-
+        jwtProvider = new JwtProvider();
+        emailService = new EmailService();
         authService = new AuthService(userRepository, jwtProvider);
         authController = new AuthController(authService);
-
-        userService = new UserService(userRepository);
+        userService = new UserService(userRepository, emailService);
         userController = new UserController(userService);
     }
 
@@ -78,24 +74,45 @@ public class App {
         }).start(PORTA_PADRAO);
     }
 
+    private static void configurarRotas(Javalin app) {
+        app.beforeMatched(ctx -> {
+            var permittedRoles = ctx.routeRoles();
+
+            if (permittedRoles.isEmpty() || permittedRoles.contains(Role.ANYONE)) {
+                return;
+            }
+
+            String authHeader = ctx.header("Authorization");
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                ctx.status(401).result("Token ausente.");
+                return;
+            }
+
+            try {
+                String token = authHeader.substring(7);
+                Role userRole = jwtProvider.getRoleFromToken(token);
+                if (!permittedRoles.contains(userRole)) {
+                    ctx.status(403).result("Acesso negado.");
+                }
+            } catch (Exception e) {
+                ctx.status(401).result("Sessão inválida.");
+            }
+        });
+
+        app.get("/", ctx -> ctx.result("CryptoSystem On"), Role.ANYONE);
+        app.post("/login", authController::login, Role.ANYONE);
+        app.post("/register", userController::register, Role.ANYONE);
+        app.get("/verify", userController::verifyEmail, Role.ANYONE);
+    }
+
     private static TemplateEngine configurarThymeleaf() {
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("/templates/");
         resolver.setSuffix(".html");
         resolver.setTemplateMode("HTML");
         resolver.setCharacterEncoding("UTF-8");
-
         TemplateEngine engine = new TemplateEngine();
         engine.setTemplateResolver(resolver);
         return engine;
-    }
-
-    private static void configurarRotas(Javalin app) {
-        logger.info("Configurando rotas da API...");
-
-        app.get("/", ctx -> ctx.result("CryptoSystem On"));
-
-        app.post("/login", authController::login);
-        app.post("/register", userController::register);
     }
 }

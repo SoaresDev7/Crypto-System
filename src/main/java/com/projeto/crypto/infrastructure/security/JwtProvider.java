@@ -2,6 +2,8 @@ package com.projeto.crypto.infrastructure.security;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.domain.User;
 import io.github.cdimascio.dotenv.Dotenv;
 
@@ -28,5 +30,16 @@ public class JwtProvider {
                 .withClaim("role", user.getRole().name())
                 .withExpiresAt(new Date(System.currentTimeMillis() + 86400000))
                 .sign(algorithm);
+    }
+
+    public Role getRoleFromToken(String token) {
+        Algorithm algorithm = Algorithm.HMAC256(secret);
+        var verifier = com.auth0.jwt.JWT.require(algorithm)
+                .withIssuer("crypto-system")
+                .build();
+
+        DecodedJWT decodedJWT = verifier.verify(token);
+        String roleName = decodedJWT.getClaim("role").asString();
+        return Role.valueOf(roleName); // Converte a String do token de volta para o Enum Role
     }
 }
