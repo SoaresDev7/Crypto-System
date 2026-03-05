@@ -1,11 +1,14 @@
 package com.projeto.crypto;
 
 import com.projeto.crypto.api.controllers.AuthController;
+import com.projeto.crypto.api.controllers.MarketController;
 import com.projeto.crypto.api.controllers.UserController;
 import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.AuthService;
+import com.projeto.crypto.core.usecase.services.CoinService;
 import com.projeto.crypto.core.usecase.services.UserService;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
+import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
@@ -27,6 +30,9 @@ public class App {
     private static UserController userController;
     private static EmailService emailService;
     private static JwtProvider jwtProvider;
+    private static CoinGeckoClient geckoClient;
+    private static CoinService coinService;
+    private static MarketController marketController;
 
     public static void main(String[] args) {
         try {
@@ -46,7 +52,9 @@ public class App {
         }
     }
 
-    private static Dotenv configurarAmbiente() { return Dotenv.load(); }
+    private static Dotenv configurarAmbiente() {
+        return Dotenv.load();
+    }
 
     private static void configurarBanco(Dotenv dotenv) {
         Flyway.configure()
@@ -62,6 +70,10 @@ public class App {
         authController = new AuthController(authService);
         userService = new UserService(userRepository, emailService);
         userController = new UserController(userService);
+        geckoClient = new CoinGeckoClient();
+        coinService = new CoinService(geckoClient);
+        marketController = new MarketController(coinService, geckoClient);
+
     }
 
     private static Javalin inicializarJavalin() {
@@ -103,6 +115,8 @@ public class App {
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.get("/verify", userController::verifyEmail, Role.ANYONE);
+        app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
+        app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
     }
 
     private static TemplateEngine configurarThymeleaf() {
