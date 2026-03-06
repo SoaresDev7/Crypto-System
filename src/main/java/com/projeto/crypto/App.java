@@ -3,10 +3,12 @@ package com.projeto.crypto;
 import com.projeto.crypto.api.controllers.AuthController;
 import com.projeto.crypto.api.controllers.MarketController;
 import com.projeto.crypto.api.controllers.UserController;
+import com.projeto.crypto.api.controllers.WalletController;
 import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.AuthService;
 import com.projeto.crypto.core.usecase.services.CoinService;
 import com.projeto.crypto.core.usecase.services.UserService;
+import com.projeto.crypto.core.usecase.services.WalletService;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
 import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
 import com.projeto.crypto.infrastructure.external.EmailService;
@@ -33,6 +35,8 @@ public class App {
     private static CoinGeckoClient geckoClient;
     private static CoinService coinService;
     private static MarketController marketController;
+    private static WalletController walletController;
+    private static WalletService walletService;
 
     public static void main(String[] args) {
         try {
@@ -73,6 +77,9 @@ public class App {
         geckoClient = new CoinGeckoClient();
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
+        var walletRespoitory = new WalletRepositoryImpl();
+        walletService = new WalletService(walletRespoitory);
+        walletController = new WalletController(walletService);
 
     }
 
@@ -117,6 +124,9 @@ public class App {
         app.get("/verify", userController::verifyEmail, Role.ANYONE);
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
+        app.get("/api/wallet/history", walletController::getHistory, Role.USER);
+        app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
+        app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
     }
 
     private static TemplateEngine configurarThymeleaf() {

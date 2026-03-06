@@ -1,4 +1,10 @@
 package com.projeto.crypto.core.domain;
 
-public class Wallet {
+import java.math.BigDecimal;
+
+public record Wallet(
+        Integer userId,
+        String coinId,
+        BigDecimal balance
+) {
 }
