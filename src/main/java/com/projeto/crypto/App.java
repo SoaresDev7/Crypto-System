@@ -2,10 +2,13 @@ package com.projeto.crypto;
 
 import com.projeto.crypto.api.controllers.AuthController;
 import com.projeto.crypto.api.controllers.UserController;
+import com.projeto.crypto.api.controllers.WalletController;
 import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.AuthService;
 import com.projeto.crypto.core.usecase.services.UserService;
+import com.projeto.crypto.core.usecase.services.WalletService;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
+import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
@@ -27,6 +30,7 @@ public class App {
     private static UserController userController;
     private static EmailService emailService;
     private static JwtProvider jwtProvider;
+    private static WalletController walletController;
 
     public static void main(String[] args) {
         try {
@@ -56,12 +60,16 @@ public class App {
 
     private static void registrarServicos() {
         var userRepository = new UserRepositoryImpl();
+        var walletRepository = new WalletRepositoryImpl(); // novo
+
         jwtProvider = new JwtProvider();
         emailService = new EmailService();
         authService = new AuthService(userRepository, jwtProvider);
         authController = new AuthController(authService);
         userService = new UserService(userRepository, emailService);
         userController = new UserController(userService);
+        var walletService = new WalletService(walletRepository); // novo
+        walletController = new WalletController(walletService); // nov
     }
 
     private static Javalin inicializarJavalin() {
@@ -78,10 +86,12 @@ public class App {
         app.beforeMatched(ctx -> {
             var permittedRoles = ctx.routeRoles();
 
+            // 1. Se a rota for pública (ANYONE), ignora a verificação de token
             if (permittedRoles.isEmpty() || permittedRoles.contains(Role.ANYONE)) {
                 return;
             }
 
+            // 2. Verifica se o cabeçalho Authorization está presente
             String authHeader = ctx.header("Authorization");
             if (authHeader == null || !authHeader.startsWith("Bearer ")) {
                 ctx.status(401).result("Token ausente.");
@@ -90,19 +100,34 @@ public class App {
 
             try {
                 String token = authHeader.substring(7);
+
+                // 3. Validação de Acesso (Role)
                 Role userRole = jwtProvider.getRoleFromToken(token);
                 if (!permittedRoles.contains(userRole)) {
                     ctx.status(403).result("Acesso negado.");
+                    return;
                 }
+
+                // --- NOVA ADIÇÃO (ISSUE 6): Injeção do ID do Usuário ---
+                // Extraímos o ID do token e guardamos no contexto para uso nos Controllers
+                Long userId = jwtProvider.getUserIdFromToken(token);
+                ctx.attribute("userId", userId);
+
             } catch (Exception e) {
                 ctx.status(401).result("Sessão inválida.");
             }
         });
 
+        // Rotas de Autenticação e Registro
         app.get("/", ctx -> ctx.result("CryptoSystem On"), Role.ANYONE);
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.get("/verify", userController::verifyEmail, Role.ANYONE);
+
+        // Rotas Financeiras (Protegias)
+        app.get("/balance", walletController::getBalance, Role.USER);
+        app.post("/deposit", walletController::deposit, Role.USER);
+        app.post("/withdraw", walletController::withdraw, Role.USER);
     }
 
     private static TemplateEngine configurarThymeleaf() {

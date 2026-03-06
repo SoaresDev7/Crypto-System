@@ -27,6 +27,7 @@ public class JwtProvider {
         return JWT.create()
                 .withIssuer("crypto-system")
                 .withSubject(user.getEmail())
+                .withClaim("id", user.getId()) // nova lihna
                 .withClaim("role", user.getRole().name())
                 .withExpiresAt(new Date(System.currentTimeMillis() + 86400000))
                 .sign(algorithm);
@@ -41,5 +42,16 @@ public class JwtProvider {
         DecodedJWT decodedJWT = verifier.verify(token);
         String roleName = decodedJWT.getClaim("role").asString();
         return Role.valueOf(roleName); // Converte a String do token de volta para o Enum Role
+    }
+
+    //novo metodo
+    public Long getUserIdFromToken(String token) {
+        Algorithm algorithm = Algorithm.HMAC256(secret);
+        var verifier = com.auth0.jwt.JWT.require(algorithm)
+                .withIssuer("crypto-system")
+                .build();
+
+        DecodedJWT decodedJWT = verifier.verify(token);
+        return decodedJWT.getClaim("id").asLong(); // Extrai o ID guardado no token
     }
 }
