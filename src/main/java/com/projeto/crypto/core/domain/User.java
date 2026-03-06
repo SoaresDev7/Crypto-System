@@ -12,7 +12,7 @@ public class User {
     private boolean isActive;
 
     // CONSTRUTOR PARA NOVOS REGISTROS (Usado no UserService)
-    public User( String username, String email, String passwordHash, String verificationCode) {
+    public User(String username, String email, String passwordHash, String verificationCode) {
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
@@ -22,7 +22,7 @@ public class User {
     }
 
     // CONSTRUTOR COMPLETO (Usado pelo UserRepositoryImpl ao ler do banco)
-    public User(Long id, String username,String email, String passwordHash, Role role, boolean isActive, String verificationCode) {
+    public User(Long id, String username, String email, String passwordHash, Role role, boolean isActive, String verificationCode) {
         this.id = id;
         this.username = username;
         this.email = email;
@@ -36,22 +36,31 @@ public class User {
     public Long getId() {
         return id;
     }
+
     public String getUsername() {
         return username;
     }
+
     public String getEmail() {
         return email;
     }
+
     public String getPassword() {
         return passwordHash;
     }
+
     public Role getRole() {
         return role;
     }
-    public String getVerificationCode() {return verificationCode;}
-    public boolean isActive() {return isActive;}
 
-    //todo: esse updatePassword n era melhor so ser um setPassword e na classe que vai mudar a senha no coloca a regra e tals?
+    public String getVerificationCode() {
+        return verificationCode;
+    }
+
+    public boolean isActive() {
+        return isActive;
+    }
+
     public void updatePassword(String newPassword) {
         this.passwordHash = PasswordHasher.hashPassword(newPassword);
     }

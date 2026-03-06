@@ -26,7 +26,7 @@ public class JwtProvider {
         Algorithm algorithm = Algorithm.HMAC256(secret);
         return JWT.create()
                 .withIssuer("crypto-system")
-                .withSubject(user.getEmail())
+                .withSubject(user.getId().toString())
                 .withClaim("role", user.getRole().name())
                 .withExpiresAt(new Date(System.currentTimeMillis() + 86400000))
                 .sign(algorithm);
