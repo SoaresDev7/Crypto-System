@@ -1,20 +1,18 @@
 package com.projeto.crypto;
 
-import com.projeto.crypto.api.controllers.AuthController;
-import com.projeto.crypto.api.controllers.MarketController;
-import com.projeto.crypto.api.controllers.UserController;
-import com.projeto.crypto.api.controllers.WalletController;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.projeto.crypto.api.controllers.*;
 import com.projeto.crypto.core.domain.Role;
-import com.projeto.crypto.core.usecase.services.AuthService;
-import com.projeto.crypto.core.usecase.services.CoinService;
-import com.projeto.crypto.core.usecase.services.UserService;
-import com.projeto.crypto.core.usecase.services.WalletService;
+import com.projeto.crypto.core.usecase.services.*;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
+import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
 import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.javalin.Javalin;
+import io.javalin.json.JavalinJackson;
 import io.javalin.rendering.template.JavalinThymeleaf;
 import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
@@ -37,6 +35,8 @@ public class App {
     private static MarketController marketController;
     private static WalletController walletController;
     private static WalletService walletService;
+    private static TradeService tradeService;
+    private static TradeController tradeController;
 
     public static void main(String[] args) {
         try {
@@ -80,11 +80,19 @@ public class App {
         var walletRespoitory = new WalletRepositoryImpl();
         walletService = new WalletService(walletRespoitory);
         walletController = new WalletController(walletService);
+        tradeService = new TradeService(walletService, geckoClient);
+        tradeController = new TradeController(tradeService);
 
     }
 
     private static Javalin inicializarJavalin() {
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+
         return Javalin.create(config -> {
+            config.jsonMapper(new JavalinJackson());
+
             config.requestLogger.http((ctx, ms) -> {
                 logger.info("HTTP {} {} - {}ms", ctx.method(), ctx.path(), ms);
             });
@@ -113,8 +121,15 @@ public class App {
                 if (!permittedRoles.contains(userRole)) {
                     ctx.status(403).result("Acesso negado.");
                 }
+
+                Integer userId = jwtProvider.getUserIdFromToken(token);
+
+                System.out.println("DEBUG: ID extraído do Token: " + userId);
+                ctx.attribute("userId", userId);
+
             } catch (Exception e) {
-                ctx.status(401).result("Sessão inválida.");
+                System.err.println("Erro na validação: " + e.getMessage());
+                ctx.status(401).result("Sessão inválida");
             }
         });
 
@@ -127,6 +142,9 @@ public class App {
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
+        app.post("/api/trade/buy", tradeController::buy, Role.USER);
+        app.post("/api/trade/sell", tradeController::sell, Role.USER);
+        app.get("/api/wallet/summary", walletController::getSummary, Role.USER);
     }
 
     private static TemplateEngine configurarThymeleaf() {

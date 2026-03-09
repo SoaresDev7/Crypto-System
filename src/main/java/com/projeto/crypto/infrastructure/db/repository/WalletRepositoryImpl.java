@@ -1,17 +1,12 @@
-package com.projeto.crypto;
+package com.projeto.crypto.infrastructure.db.repository;
 
+import com.projeto.crypto.core.domain.OperationType;
 import com.projeto.crypto.core.domain.Transaction;
 import com.projeto.crypto.infrastructure.db.DbConnection;
-import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.sql.*;
+import java.util.*;
 
 public class WalletRepositoryImpl implements WalletRepository {
     @Override
@@ -56,17 +51,18 @@ public class WalletRepositoryImpl implements WalletRepository {
     }
 
     @Override
-    public void saveTransaction(Integer userId, String coinId, BigDecimal amount, String type) {
-        String sql = "INSERT INTO transactions (user_id, coin_id, amount, type) VALUES (?,?,?,?)";
+    public void saveTransaction(Transaction transaction) {
+        String sql = "INSERT INTO transactions (user_id, coin_id, amount, type, created_at) VALUES (?,?,?,?,?)";
 
         try (Connection conn = DbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
 
-            stmt.setInt(1, userId);
-            stmt.setString(2, coinId);
-            stmt.setBigDecimal(3, amount);
-            stmt.setString(4, type);
+            stmt.setInt(1, transaction.userId());
+            stmt.setString(2, transaction.coinId());
+            stmt.setBigDecimal(3, transaction.amount());
+            stmt.setString(4, transaction.type().toString());
+            stmt.setTimestamp(5, Timestamp.valueOf(transaction.createdAt()));
             stmt.executeUpdate();
 
         } catch (SQLException e) {
@@ -92,7 +88,7 @@ public class WalletRepositoryImpl implements WalletRepository {
                         rs.getInt("user_id"),
                         rs.getString("coin_id"),
                         rs.getBigDecimal("amount"),
-                        rs.getString("type"),
+                        OperationType.valueOf(rs.getString("type").toUpperCase()),
                         rs.getTimestamp("created_at").toLocalDateTime()
                 ));
             }
@@ -102,6 +98,29 @@ public class WalletRepositoryImpl implements WalletRepository {
         }
 
         return transactions;
+    }
+
+    @Override
+    public Map<String, BigDecimal> findAllBalancesByUser(Integer userId) {
+        String sql = "SELECT coin_id, balance FROM wallets WHERE user_id = ?";
+        Map<String, BigDecimal> balances = new HashMap<>();
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, userId);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                balances.put(
+                        rs.getString("coin_id"),
+                        rs.getBigDecimal("balance")
+                );
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar saldos do usuário", e);
+        }
+        return balances;
     }
 }
 

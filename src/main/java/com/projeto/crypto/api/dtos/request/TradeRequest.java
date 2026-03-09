@@ -1,4 +1,10 @@
 package com.projeto.crypto.api.dtos.request;
 
-public class TradeRequest {
+import java.math.BigDecimal;
+
+public record TradeRequest(
+        String coinId,
+        BigDecimal amount,
+        String baseCurrency
+) {
 }
