@@ -13,7 +13,6 @@ public class UserRepositoryImpl implements UserRepository {
 
     private static final Logger logger = LoggerFactory.getLogger(UserRepositoryImpl.class);
 
-    //todo: talvez teremos que modificar a tabela q temos no psql
 
     @Override
     public User save(User user) {
@@ -109,6 +108,33 @@ public class UserRepositoryImpl implements UserRepository {
             throw new RuntimeException("Erro interno no banco de dados");
         }
         return Optional.empty();
+    }
+
+    @Override
+    public User findById(Integer id) {
+        String sql = "SELECT * FROM users WHERE id = ?";
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, id);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return new User(
+                        rs.getLong("id"),
+                        rs.getString("username"),
+                        rs.getString("email"),
+                        rs.getString("password_hash"),
+                        Role.valueOf(rs.getString("role")),
+                        rs.getBoolean("is_active"),
+                        rs.getString("verification_code")
+                );
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar usuário por ID", e);
+        }
+        return null;
+
     }
 
     // Helper method para evitar duplicação de mapeamento

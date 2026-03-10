@@ -1,10 +1,11 @@
 package com.projeto.crypto.core.usecase.services;
 
 import com.projeto.crypto.core.domain.User;
-import com.projeto.crypto.core.exceptions.DomainException; // Certifique-se que esta classe existe
+import com.projeto.crypto.core.exceptions.DomainException;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
+
 import java.util.Random;
 
 public class UserService {
@@ -48,5 +49,13 @@ public class UserService {
         }
 
         userRepository.update(user);
+    }
+
+    public User findById(Integer id) {
+        User user = userRepository.findById(id);
+        if (user == null) {
+            throw new RuntimeException("Usuário não encontrado!");
+        }
+        return user;
     }
 }

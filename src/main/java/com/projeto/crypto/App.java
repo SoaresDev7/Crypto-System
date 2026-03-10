@@ -7,8 +7,7 @@ import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.*;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
-import com.projeto.crypto.infrastructure.external.EmailService;
+import com.projeto.crypto.infrastructure.external.*;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.javalin.Javalin;
@@ -19,6 +18,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+import java.util.List;
 
 public class App {
     private static final Logger logger = LoggerFactory.getLogger(App.class);
@@ -78,9 +79,13 @@ public class App {
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
         var walletRespoitory = new WalletRepositoryImpl();
+        NotificationProvider notificationProvider = new LogNotificationProvider();
         walletService = new WalletService(walletRespoitory);
         walletController = new WalletController(walletService);
-        tradeService = new TradeService(walletService, geckoClient);
+        var logProvider = new LogNotificationProvider();
+        var emailProvider = new EmailNotificationProvider(emailService, userService);
+        var notificationManager = new NotificationManager(List.of(logProvider, emailProvider));
+        tradeService = new TradeService(walletService, geckoClient, notificationManager, userService);
         tradeController = new TradeController(tradeService);
 
     }
