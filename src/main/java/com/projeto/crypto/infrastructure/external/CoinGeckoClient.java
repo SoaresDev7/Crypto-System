@@ -1,5 +1,9 @@
 package com.projeto.crypto.infrastructure.external;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -46,5 +50,31 @@ public class CoinGeckoClient {
                 .GET().build();
 
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    public BigDecimal getCoinPrice(String coinId, String vsCurrency) {
+        try {
+            String url = API_URL + "/simple/price?ids=" + coinId + "&vs_currencies=" + vsCurrency.toLowerCase();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .header("Accept", "application/json")
+                    .timeout(Duration.ofSeconds(5))
+                    .GET().build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() != 200) {
+                throw new RuntimeException("Falha ao buscar preço: HTTP " + response.statusCode());
+            }
+
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode jsonNode = mapper.readTree(response.body());
+
+            BigDecimal price = new BigDecimal(jsonNode.get(coinId).get(vsCurrency.toLowerCase()).asText());
+            return price;
+        } catch (Exception e) {
+            throw new RuntimeException("Erro ao processar preço da moeda: " + coinId, e);
+        }
     }
 }

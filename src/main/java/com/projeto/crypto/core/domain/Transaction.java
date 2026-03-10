@@ -1,5 +1,7 @@
 package com.projeto.crypto.core.domain;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -8,6 +10,8 @@ public record Transaction(
         Integer userId,
         String coinId,
         BigDecimal amount,
-        String type,
+        OperationType type,
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
         LocalDateTime createdAt) {
+
 }

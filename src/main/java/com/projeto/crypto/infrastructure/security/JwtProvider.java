@@ -42,4 +42,14 @@ public class JwtProvider {
         String roleName = decodedJWT.getClaim("role").asString();
         return Role.valueOf(roleName); // Converte a String do token de volta para o Enum Role
     }
+
+    public Integer getUserIdFromToken(String token) {
+        Algorithm algorithm = Algorithm.HMAC256(secret);
+        var verifier = com.auth0.jwt.JWT.require(algorithm)
+                .withIssuer("crypto-system")
+                .build();
+
+        DecodedJWT decodedJWT = verifier.verify(token);
+        return Integer.parseInt(decodedJWT.getSubject());
+    }
 }
