@@ -3,6 +3,7 @@ package com.projeto.crypto.core.usecase.services;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
+import java.util.Map;
 
 public class AuthService {
 
@@ -14,7 +15,8 @@ public class AuthService {
         this.jwtProvider = jwtProvider;
     }
 
-    public String authenticate(String email, String password) {
+    // Alterado para retornar um Map com Token e Nome
+    public Map<String, String> authenticate(String email, String password) {
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuário ou senha estão incorretos!"));
 
@@ -22,6 +24,12 @@ public class AuthService {
             throw new RuntimeException("Senha incorreta!");
         }
 
-        return jwtProvider.generateToken(user);
+        String token = jwtProvider.generateToken(user);
+
+        // Retornamos os dois dados juntos
+        return Map.of(
+                "token", token,
+                "username", user.getUsername() // Pega o nome real do banco de dados
+        );
     }
 }

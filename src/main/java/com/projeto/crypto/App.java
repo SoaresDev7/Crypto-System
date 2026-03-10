@@ -138,15 +138,23 @@ public class App {
             }
         });
 
-        app.get("/", ctx -> ctx.result("CryptoSystem On"), Role.ANYONE);
+        app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
+        app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
+
+        app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
+        app.get("/register", ctx -> ctx.render("register.html"), Role.ANYONE);
+
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.get("/verify", userController::verifyEmail, Role.ANYONE);
+
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
+
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
+
         app.post("/api/trade/buy", tradeController::buy, Role.USER);
         app.post("/api/trade/sell", tradeController::sell, Role.USER);
         app.get("/api/wallet/summary", walletController::getSummary, Role.USER);
