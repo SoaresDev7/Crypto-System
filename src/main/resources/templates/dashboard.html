@@ -25,15 +25,28 @@
                 <a href="/register" class="text-sm font-medium bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg transition-all shadow-lg shadow-blue-500/20">Criar Conta</a>
             </div>
 
-            <div id="userMenu" class="hidden flex items-center gap-4 border-l border-slate-700 pl-6">
-                <div class="flex flex-col items-end">
-                    <span id="userAccountName" class="text-[10px] uppercase tracking-widest text-slate-200 font-bold">Investidor</span>
-                    <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">Sair</button>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center border-2 border-slate-700 shadow-xl">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            <div id="userMenu" class="hidden flex items-center gap-6 border-l border-slate-700 pl-6">
+                <a href="/wallet" class="text-sm font-medium text-slate-300 hover:text-blue-400 transition-colors flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                     </svg>
+                    Minha Carteira
+                </a>
+                <div class="flex flex-col items-end border-r border-slate-700 pr-6">
+                    <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Saldo Total</span>
+                    <span id="userTotalBalance" class="text-sm font-mono text-emerald-400 font-bold">$ 0.00</span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="flex flex-col items-end">
+                        <span id="userAccountName" class="text-[10px] uppercase tracking-widest text-slate-200 font-bold">Investidor</span>
+                        <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">Sair</button>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center border-2 border-slate-700 shadow-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
                 </div>
             </div>
         </div>
@@ -64,7 +77,7 @@
         </section>
 
         <section class="bg-[#1e293b] rounded-2xl p-6 border border-slate-700 shadow-xl relative">
-            <h2 class="text-lg font-semibold mb-6 font-bold tracking-tight text-slate-200">Desempenho do Bitcoin</h2>
+            <h2 class="text-lg font-semibold mb-6 font-bold tracking-tight text-slate-200">Desempenho do Bitcoin (24 horas)</h2>
             <div id="chartError" class="hidden absolute inset-0 bg-[#1e293b]/90 flex flex-col items-center justify-center rounded-2xl z-10 p-6 text-center">
                 <p class="text-red-400 text-sm mb-2 font-bold">Limite de consultas atingido (API)</p>
                 <p class="text-slate-400 text-xs">Tente atualizar a página em alguns instantes.</p>
@@ -82,8 +95,42 @@
     </div>
 </main>
 
+<div id="tradeModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 w-full max-w-md rounded-2xl p-8 shadow-2xl transform transition-all">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <span id="modalActionTitle">Comprar</span>
+                <span id="modalCoinName" class="text-blue-400">---</span>
+            </h3>
+            <button onclick="closeModal()" class="text-slate-500 hover:text-white text-2xl">&times;</button>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs text-slate-500 uppercase font-bold tracking-wider">Quantidade</label>
+                <div class="relative mt-1">
+                    <input type="number" id="tradeAmount" step="0.000001"
+                           class="w-full bg-[#0f172a] border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-blue-500 font-mono text-white"
+                           placeholder="0.00">
+                </div>
+                <p id="balanceWarning" class="text-[10px] text-slate-500 mt-2">O valor será deduzido do seu saldo USD.</p>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeModal()" class="flex-1 px-4 py-3 rounded-lg font-bold text-slate-400 hover:bg-slate-800 transition-all">
+                    Cancelar
+                </button>
+                <button id="btnConfirmTrade" onclick="confirmTrade()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all shadow-lg shadow-blue-500/20">
+                    Confirmar Compra
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     const token = localStorage.getItem('token');
+    let selectedCoinId = '';
 
     async function fetchData() {
         if (token) {
@@ -91,13 +138,33 @@
             document.getElementById('userMenu').classList.remove('hidden');
 
             const savedName = localStorage.getItem('username');
-            const nameElement = document.getElementById('userAccountName');
-
             if (savedName && savedName !== "undefined") {
-                nameElement.innerText = savedName;
+                document.getElementById('userAccountName').innerText = savedName;
             }
+
+            updateWalletBalance();
+            loadHistory();
         }
 
+        loadTopCoins();
+        renderChart();
+    }
+
+    async function updateWalletBalance() {
+        try {
+            const walletRes = await fetch('/api/wallet/summary', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (walletRes.ok) {
+                const walletData = await walletRes.json();
+                const total = walletData.totalBalanceUsd || 0;
+                document.getElementById('userTotalBalance').innerText =
+                    `$ ${total.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            }
+        } catch (err) { console.error("Erro saldo:", err); }
+    }
+
+    async function loadTopCoins() {
         try {
             const coinRes = await fetch('/api/market/top');
             if (coinRes.ok) {
@@ -106,25 +173,19 @@
             } else if (coinRes.status === 429) {
                 document.getElementById('coinTableBody').innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-400">Limite da API atingido. Aguarde.</td></tr>';
             }
-        } catch (err) {
-            console.error("Erro moedas:", err);
-        }
+        } catch (err) { console.error("Erro moedas:", err); }
+    }
 
-        if (token) {
-            try {
-                const historyRes = await fetch('/api/wallet/history', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (historyRes.ok) {
-                    const history = await historyRes.json();
-                    renderHistory(history);
-                }
-            } catch (err) { console.error("Erro histórico:", err); }
-        } else {
-            document.getElementById('historyList').innerHTML = '<p class="text-center text-slate-500 text-xs py-4 border border-dashed border-slate-700 rounded-lg">Faça login para ver o histórico.</p>';
-        }
-
-        renderChart();
+    async function loadHistory() {
+        try {
+            const historyRes = await fetch('/api/wallet/history', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (historyRes.ok) {
+                const history = await historyRes.json();
+                renderHistory(history);
+            }
+        } catch (err) { console.error("Erro histórico:", err); }
     }
 
     function renderCoins(coins) {
@@ -142,7 +203,7 @@
                     ${coin.price_change_percentage_24h.toFixed(2)}%
                 </td>
                 <td class="py-4">
-                    <button onclick="tentarNegociar('${coin.name}')" class="text-xs bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full border border-blue-600/30 hover:bg-blue-600 hover:text-white transition-all">Negociar</button>
+                    <button onclick="tentarNegociar('${coin.id}', '${coin.symbol}')" class="text-xs bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full border border-blue-600/30 hover:bg-blue-600 hover:text-white transition-all">Negociar</button>
                 </td>
             </tr>
         `).join('');
@@ -150,17 +211,17 @@
 
     function renderHistory(history) {
         const container = document.getElementById('historyList');
-        if (!history.length) {
-            container.innerHTML = '<p class="text-slate-500 text-xs text-center">Nenhuma transação.</p>';
+        if (!history || !history.length) {
+            container.innerHTML = '<p class="text-slate-500 text-xs text-center">Nenhuma transação encontrada.</p>';
             return;
         }
         container.innerHTML = history.map(t => `
             <div class="flex justify-between items-center p-3 bg-[#0f172a] rounded-lg border border-slate-800">
                 <div>
-                    <p class="text-sm font-semibold ${t.type === 'DEPOSIT' ? 'text-emerald-400' : 'text-red-400'}">${t.type}</p>
+                    <p class="text-sm font-semibold ${t.type === 'DEPOSIT' || t.type === 'BUY' ? 'text-emerald-400' : 'text-red-400'}">${t.type}</p>
                     <p class="text-xs text-slate-500">${new Date(t.createdAt).toLocaleDateString()}</p>
                 </div>
-                <p class="font-mono text-sm">${t.amount} ${t.coinId}</p>
+                <p class="font-mono text-sm">${t.amount} ${t.coinId.toUpperCase()}</p>
             </div>
         `).join('');
     }
@@ -184,17 +245,73 @@
                         tension: 0.4
                     }]
                 },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } } } }
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
             });
         } catch (e) { errorOverlay.classList.remove('hidden'); }
     }
 
-    function tentarNegociar(moeda) {
+    // LÓGICA DO MODAL E NEGOCIAÇÃO
+    function tentarNegociar(coinId, symbol) {
         if (!token) {
-            alert("Faça login para negociar " + moeda);
+            alert("Faça login para negociar.");
             window.location.href = "/login";
-        } else {
-            alert("Painel de negociação para " + moeda + " em breve!");
+            return;
+        }
+        selectedCoinId = coinId; // Ex: 'bitcoin'
+        document.getElementById('modalCoinName').innerText = symbol.toUpperCase();
+        document.getElementById('tradeAmount').value = '';
+        document.getElementById('tradeModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('tradeModal').classList.add('hidden');
+    }
+
+    async function confirmTrade() {
+        const amount = document.getElementById('tradeAmount').value;
+        const btn = document.getElementById('btnConfirmTrade');
+
+        if (!amount || amount <= 0) {
+            alert("Insira uma quantidade válida.");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = "Processando...";
+
+        try {
+            const res = await fetch('/api/wallet/buy', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    coinId: selectedCoinId,
+                    amount: parseFloat(amount)
+                })
+            });
+
+            if (res.ok) {
+                alert("Compra realizada com sucesso!");
+                closeModal();
+                fetchData(); // Atualiza saldo e histórico sem F5 total
+            } else {
+                const msg = await res.text();
+                alert("Erro: " + msg);
+            }
+        } catch (err) {
+            alert("Erro ao conectar com o servidor.");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Confirmar Compra";
         }
     }
 

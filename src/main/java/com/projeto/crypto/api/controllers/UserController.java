@@ -1,6 +1,7 @@
 package com.projeto.crypto.api.controllers;
 
 import com.projeto.crypto.api.dtos.request.CreateUserRequest;
+import com.projeto.crypto.api.dtos.request.VerifyRequest;
 import com.projeto.crypto.core.usecase.services.UserService;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -20,18 +21,19 @@ public class UserController {
     }
 
     public void verifyEmail(Context ctx) {
-        String email = ctx.queryParam("email");
-        String code = ctx.queryParam("code");
+        // Agora lemos o JSON { "email": "...", "code": "..." }
+        var req = ctx.bodyAsClass(VerifyRequest.class);
 
-        if (email == null || code == null) {
+        if (req.email() == null || req.code() == null) {
             ctx.status(HttpStatus.BAD_REQUEST).result("Email e código de verificação são obrigatórios.");
             return;
         }
 
         try {
-            userService.activateUser(email, code);
-            ctx.status(HttpStatus.OK).result("Sua conta foi ativada com sucesso! Agora você pode fazer login.");
+            userService.activateUser(req.email(), req.code());
+            ctx.status(HttpStatus.OK).result("Sua conta foi ativada com sucesso!");
         } catch (RuntimeException e) {
+            // Se o código estiver errado ou expirado, o Service lança a exceção
             ctx.status(HttpStatus.BAD_REQUEST).result(e.getMessage());
         }
     }

@@ -138,26 +138,35 @@ public class App {
             }
         });
 
+        // PÁGINAS (Renderização HTML)
         app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
-
         app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
         app.get("/register", ctx -> ctx.render("register.html"), Role.ANYONE);
+        app.get("/wallet", ctx -> ctx.render("wallet.html"));
 
+        // NOVA ROTA: Abre a página de verificação onde o usuário digita o código
+        app.get("/verify", ctx -> ctx.render("verify.html"), Role.ANYONE);
+
+        // API (Lógica de Negócio)
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
-        app.get("/verify", userController::verifyEmail, Role.ANYONE);
 
+
+        // ATUALIZADO: Processa o código de ativação enviado pelo formulário do verify.html
+        app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
+
+        // ROTAS DE MERCADO E CARTEIRA
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
+        app.get("/api/wallet/summary", walletController::getSummary, Role.USER); // Importante para o saldo aparecer
 
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
 
         app.post("/api/trade/buy", tradeController::buy, Role.USER);
         app.post("/api/trade/sell", tradeController::sell, Role.USER);
-        app.get("/api/wallet/summary", walletController::getSummary, Role.USER);
     }
 
     private static TemplateEngine configurarThymeleaf() {
