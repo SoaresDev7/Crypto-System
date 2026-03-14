@@ -75,27 +75,35 @@ public class App {
         authController = new AuthController(authService);
         userService = new UserService(userRepository, emailService);
         userController = new UserController(userService);
+
+        // Inicializa o GeckoClient (que agora possui o CACHE interno)
         geckoClient = new CoinGeckoClient();
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
-        var walletRespoitory = new WalletRepositoryImpl();
-        NotificationProvider notificationProvider = new LogNotificationProvider();
-        walletService = new WalletService(walletRespoitory);
-        walletController = new WalletController(walletService);
+
+        var walletRepository = new WalletRepositoryImpl();
+
+        // WalletService agora recebe as atualizações que fizemos
+        walletService = new WalletService(walletRepository);
+
+        // Passamos o geckoClient para o WalletController para o resumo usar o cache
+        walletController = new WalletController(walletService, geckoClient);
+
         var logProvider = new LogNotificationProvider();
         var emailProvider = new EmailNotificationProvider(emailService, userService);
         var notificationManager = new NotificationManager(List.of(logProvider, emailProvider));
+
+        // TradeService centraliza as operações de compra/venda
         tradeService = new TradeService(walletService, geckoClient, notificationManager, userService);
         tradeController = new TradeController(tradeService);
-
     }
 
     private static Javalin inicializarJavalin() {
-
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
 
         return Javalin.create(config -> {
+            // Correção aqui: Usando o método correto para definir o mapper do Jackson
             config.jsonMapper(new JavalinJackson());
 
             config.requestLogger.http((ctx, ms) -> {
@@ -125,48 +133,42 @@ public class App {
                 Role userRole = jwtProvider.getRoleFromToken(token);
                 if (!permittedRoles.contains(userRole)) {
                     ctx.status(403).result("Acesso negado.");
+                    return;
                 }
 
                 Integer userId = jwtProvider.getUserIdFromToken(token);
-
-                System.out.println("DEBUG: ID extraído do Token: " + userId);
                 ctx.attribute("userId", userId);
 
             } catch (Exception e) {
-                System.err.println("Erro na validação: " + e.getMessage());
                 ctx.status(401).result("Sessão inválida");
             }
         });
 
-        // PÁGINAS (Renderização HTML)
+        // PÁGINAS
         app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
         app.get("/register", ctx -> ctx.render("register.html"), Role.ANYONE);
-        app.get("/wallet", ctx -> ctx.render("wallet.html"));
-
-        // NOVA ROTA: Abre a página de verificação onde o usuário digita o código
+        app.get("/wallet", ctx -> ctx.render("wallet.html"), Role.USER);
         app.get("/verify", ctx -> ctx.render("verify.html"), Role.ANYONE);
 
-        // API (Lógica de Negócio)
+        // API AUTH
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
-
-
-        // ATUALIZADO: Processa o código de ativação enviado pelo formulário do verify.html
         app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
 
-        // ROTAS DE MERCADO E CARTEIRA
+        // API MERCADO E CARTEIRA
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
-        app.get("/api/wallet/summary", walletController::getSummary, Role.USER); // Importante para o saldo aparecer
+        app.get("/api/wallet/summary", walletController::getSummary, Role.USER);
 
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
 
-        app.post("/api/trade/buy", tradeController::buy, Role.USER);
-        app.post("/api/trade/sell", tradeController::sell, Role.USER);
+        // ROTAS DE NEGOCIAÇÃO (Ajustadas para bater com o Frontend)
+        app.post("/api/wallet/buy", tradeController::buy, Role.USER);
+        app.post("/api/wallet/sell", tradeController::sell, Role.USER);
     }
 
     private static TemplateEngine configurarThymeleaf() {

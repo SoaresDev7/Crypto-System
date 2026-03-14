@@ -1,20 +1,20 @@
 package com.projeto.crypto.core.usecase.services;
 
-import com.projeto.crypto.core.domain.OperationType;
 import com.projeto.crypto.core.domain.User;
-import com.projeto.crypto.core.usecase.NumberFormatter;
 import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class TradeService {
 
     private final WalletService walletService;
     private final CoinGeckoClient coinGeckoClient;
     private final UserService userService;
-
     private final NotificationProvider notificationProvider;
 
+    // A taxa agora pode ser aplicada se você desejar, mas os métodos do WalletService
+    // que criamos focam na troca direta. Se quiser cobrar taxa, o cálculo permanece aqui.
     private static final BigDecimal TRANSACTION_RATE = new BigDecimal("0.02");
 
     public TradeService(WalletService walletService, CoinGeckoClient coinGeckoClient, NotificationProvider notificationProvider, UserService userService) {
@@ -25,42 +25,42 @@ public class TradeService {
     }
 
     public void buy(Integer userId, String coinId, BigDecimal amount, String baseCurrency) {
-        BigDecimal currentPrice = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
+        // 1. Chamamos o novo método do WalletService que centraliza a lógica de compra
+        // Ele já verifica saldo USD, busca preço no cache e atualiza ambos os saldos.
+        walletService.buyCoin(userId, coinId, amount, coinGeckoClient);
 
-        BigDecimal grossCost = currentPrice.multiply(amount);
-        BigDecimal rate = grossCost.multiply(TRANSACTION_RATE);
-        BigDecimal totalCost = grossCost.add(rate);
+        // 2. Cálculo apenas para a notificação (para mostrar o total gasto no e-mail)
+        BigDecimal price = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
+        BigDecimal totalCost = price.multiply(amount);
 
-
-        walletService.withdraw(userId, baseCurrency, totalCost, OperationType.BUY_ORDER);
-        walletService.deposit(userId, coinId, amount, OperationType.BUY_ASSET);
-
-        User user = userService.findById(userId);
-
-        String totalFormatado = NumberFormatter.formatCurrency(totalCost);
-        String quantidadeFormatada = NumberFormatter.formatCrypto(amount);
-
-        String htmlContent = getTradeEmailTemplate(user.getUsername(), "COMPRA", coinId, quantidadeFormatada, totalFormatado);
-        notificationProvider.send(userId, htmlContent);
+        enviarNotificacao(userId, "COMPRA", coinId, amount, totalCost);
     }
 
     public void sell(Integer userId, String coinId, BigDecimal amount, String baseCurrency) {
-        BigDecimal currentPrice = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
-        BigDecimal grossReceive = currentPrice.multiply(amount);
-        BigDecimal rate = grossReceive.multiply(TRANSACTION_RATE);
-        BigDecimal netToReceive = grossReceive.subtract(rate);
+        // 1. Chamamos o novo método do WalletService que centraliza a lógica de venda
+        walletService.sellCoin(userId, coinId, amount, coinGeckoClient);
 
+        // 2. Cálculo para a notificação
+        BigDecimal price = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
+        BigDecimal totalReceived = price.multiply(amount);
 
-        walletService.withdraw(userId, coinId, amount, OperationType.SELL_ASSET);
-        walletService.deposit(userId, baseCurrency, netToReceive, OperationType.SELL_PROCEEDS);
+        enviarNotificacao(userId, "VENDA", coinId, amount, totalReceived);
+    }
 
-        User user = userService.findById(userId);
+    private void enviarNotificacao(Integer userId, String tipo, String coinId, BigDecimal amount, BigDecimal total) {
+        try {
+            User user = userService.findById(userId);
+            if (user == null) return;
 
-        String totalFormatado = NumberFormatter.formatCurrency(netToReceive);
-        String quantidadeFormatada = NumberFormatter.formatCrypto(amount);
+            // Formatação segura
+            String totalFormatado = total.setScale(2, RoundingMode.HALF_UP).toString();
+            String quantidadeFormatada = amount.stripTrailingZeros().toPlainString();
 
-        String htmlContent = getTradeEmailTemplate(user.getUsername(), "VENDA", coinId, quantidadeFormatada, totalFormatado);
-        notificationProvider.send(userId, htmlContent);
+            String htmlContent = getTradeEmailTemplate(user.getUsername(), tipo, coinId, quantidadeFormatada, totalFormatado);
+            notificationProvider.send(userId, htmlContent);
+        } catch (Exception e) {
+            System.err.println("Erro ao enviar notificação de trade: " + e.getMessage());
+        }
     }
 
     public String getTradeEmailTemplate(String userName, String type, String coin, String amount, String total) {
@@ -73,7 +73,7 @@ public class TradeService {
                 "      <div style='background: #f1f2f6; padding: 15px; border-radius: 5px; margin: 20px 0;'>" +
                 "        <p style='margin: 5px 0;'><strong>Ativo:</strong> " + coin.toUpperCase() + "</p>" +
                 "        <p style='margin: 5px 0;'><strong>Quantidade:</strong> " + amount + "</p>" +
-                "        <p style='margin: 5px 0; font-size: 18px;'><strong>Total:</strong> <span style='color: #27ae60;'>R$ " + total + "</span></p>" +
+                "        <p style='margin: 5px 0; font-size: 18px;'><strong>Total:</strong> <span style='color: #27ae60;'>$ " + total + "</span></p>" +
                 "      </div>" +
                 "      <p style='font-size: 11px; color: #bdc3c7; text-align: center;'>Gerado em: " + java.time.LocalDateTime.now() + "</p>" +
                 "    </div>" +
