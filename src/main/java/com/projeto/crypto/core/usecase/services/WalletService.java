@@ -21,52 +21,124 @@ public class WalletService {
         this.walletRepository = walletRepository;
     }
 
-    public void deposit(Integer userId, String coinId, BigDecimal amount, OperationType type) {
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Valor deve ser positivo!");
+    // --- MÉTODOS DE COMPRA E VENDA ---
 
-        walletRepository.updateBalance(userId, coinId, amount);
-        Transaction transaction = new Transaction(null, userId, coinId, amount, type.DEPOSIT, LocalDateTime.now());
-        walletRepository.saveTransaction(transaction);
-    }
-
-    public void withdraw(Integer userId, String coinId, BigDecimal amount, OperationType type) {
-        BigDecimal currentBalance = walletRepository.getBalance(userId, coinId).orElse(BigDecimal.ZERO);
-
-        if (currentBalance.compareTo(amount) < 0) {
-            throw new IllegalStateException("Saldo insuficiente para a operação!");
+    public void buyCoin(Integer userId, String coinId, BigDecimal amountToBuy, CoinGeckoClient gecko) {
+        // 1. Obter preço da moeda com proteção de nulidade
+        BigDecimal price = gecko.getCoinPrice(coinId, "usd");
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Preço da moeda indisponível no momento.");
         }
 
-        walletRepository.updateBalance(userId, coinId, amount.negate());
-        Transaction transaction = new Transaction(null, userId, coinId, amount.negate(), type.WITHDRAW, LocalDateTime.now());
+        BigDecimal totalCost = amountToBuy.multiply(price);
+
+        // 2. Verificar saldo USD (Baseado no seu Repository que retorna Optional)
+        BigDecimal usdBalance = walletRepository.getBalance(userId, "usd").orElse(BigDecimal.ZERO);
+
+        if (usdBalance.compareTo(totalCost) < 0) {
+            throw new IllegalStateException("Saldo USD insuficiente! Custo: $" + totalCost);
+        }
+
+        // 3. Deduzir USD (negativo) e Adicionar a Moeda (positivo)
+        walletRepository.updateBalance(userId, "usd", totalCost.negate());
+        walletRepository.updateBalance(userId, coinId.toLowerCase(), amountToBuy);
+
+        // 4. Registrar Transação de Compra
+        Transaction transaction = new Transaction(null, userId, coinId.toLowerCase(), amountToBuy, OperationType.BUY_ASSET, LocalDateTime.now());
         walletRepository.saveTransaction(transaction);
     }
 
+    public void sellCoin(Integer userId, String coinId, BigDecimal amountToSell, CoinGeckoClient gecko) {
+        String normalizedCoin = coinId.toLowerCase();
+
+        // 1. Verificar se o usuário tem a moeda
+        BigDecimal coinBalance = walletRepository.getBalance(userId, normalizedCoin).orElse(BigDecimal.ZERO);
+        if (coinBalance.compareTo(amountToSell) < 0) {
+            throw new IllegalStateException("Saldo insuficiente de " + coinId.toUpperCase());
+        }
+
+        // 2. Obter preço e calcular ganho
+        BigDecimal price = gecko.getCoinPrice(normalizedCoin, "usd");
+        if (price == null) throw new RuntimeException("Preço indisponível.");
+
+        BigDecimal totalReceive = amountToSell.multiply(price);
+
+        // 3. Remover Moeda (negativo) e Adicionar USD (positivo)
+        walletRepository.updateBalance(userId, normalizedCoin, amountToSell.negate());
+        walletRepository.updateBalance(userId, "usd", totalReceive);
+
+        // 4. Registrar Transação de Venda
+        Transaction transaction = new Transaction(null, userId, normalizedCoin, amountToSell.negate(), OperationType.SELL_ASSET, LocalDateTime.now());
+        walletRepository.saveTransaction(transaction);
+    }
+
+    // --- DEPÓSITO E SAQUE DIRETO ---
+
+    public void deposit(Integer userId, String coinId, BigDecimal amount) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("O valor do depósito deve ser maior que zero!");
+        }
+
+        String normalizedCoinId = coinId.toLowerCase();
+        walletRepository.updateBalance(userId, normalizedCoinId, amount);
+
+        registrarTransacaoSimples(userId, normalizedCoinId, amount, OperationType.DEPOSIT);
+    }
+
+    public void withdraw(Integer userId, String coinId, BigDecimal amount) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("O valor do saque deve ser maior que zero!");
+        }
+
+        String normalizedCoinId = coinId.toLowerCase();
+        BigDecimal currentBalance = walletRepository.getBalance(userId, normalizedCoinId).orElse(BigDecimal.ZERO);
+
+        if (currentBalance.compareTo(amount) < 0) {
+            throw new IllegalStateException("Saldo insuficiente de " + normalizedCoinId.toUpperCase() + "!");
+        }
+
+        walletRepository.updateBalance(userId, normalizedCoinId, amount.negate());
+        registrarTransacaoSimples(userId, normalizedCoinId, amount.negate(), OperationType.WITHDRAW);
+    }
+
+    // --- CONSULTAS ---
+
     public List<Transaction> getUserHistory(Integer userId) {
-        return walletRepository.getHistory(userId);
+        List<Transaction> history = walletRepository.getHistory(userId);
+        return history != null ? history : new ArrayList<>();
     }
 
     public WalletSummary getTotalBalance(Integer userId, CoinGeckoClient gecko) {
         Map<String, BigDecimal> balances = walletRepository.findAllBalancesByUser(userId);
-
         List<CoinBalance> assets = new ArrayList<>();
-        BigDecimal grandBalance = BigDecimal.ZERO;
+        BigDecimal grandTotalUsd = BigDecimal.ZERO;
 
-        for (var entry : balances.entrySet()) {
+        if (balances == null) return new WalletSummary(BigDecimal.ZERO, assets);
+
+        for (Map.Entry<String, BigDecimal> entry : balances.entrySet()) {
             String coinId = entry.getKey();
             BigDecimal amount = entry.getValue();
-            BigDecimal valueInUsd;
+            BigDecimal valueInUsd = BigDecimal.ZERO;
 
-            if (coinId.equalsIgnoreCase("usd")) {
-                valueInUsd = amount;
-            } else {
-                BigDecimal price = gecko.getCoinPrice(coinId, "usd");
-                valueInUsd = amount.multiply(price);
+            try {
+                if (coinId.equalsIgnoreCase("usd")) {
+                    valueInUsd = amount;
+                } else {
+                    BigDecimal price = gecko.getCoinPrice(coinId, "usd");
+                    valueInUsd = (price != null) ? amount.multiply(price) : BigDecimal.ZERO;
+                }
+            } catch (Exception e) {
+                System.err.println("Erro ao converter saldo para USD: " + coinId);
             }
 
             assets.add(new CoinBalance(coinId, amount, valueInUsd));
-            grandBalance = grandBalance.add(valueInUsd);
+            grandTotalUsd = grandTotalUsd.add(valueInUsd);
         }
+        return new WalletSummary(grandTotalUsd, assets);
+    }
 
-        return new WalletSummary(grandBalance, assets);
+    private void registrarTransacaoSimples(Integer userId, String coinId, BigDecimal amount, OperationType type) {
+        Transaction t = new Transaction(null, userId, coinId, amount, type, LocalDateTime.now());
+        walletRepository.saveTransaction(t);
     }
 }

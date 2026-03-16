@@ -3,7 +3,6 @@ package com.projeto.crypto.api.controllers;
 import com.projeto.crypto.api.dtos.request.LoginRequest;
 import com.projeto.crypto.core.usecase.services.AuthService;
 import io.javalin.http.Context;
-
 import java.util.Map;
 
 public class AuthController {
@@ -15,10 +14,13 @@ public class AuthController {
     }
 
     public void login(Context ctx) {
+        // 1. Pega os dados do corpo da requisição (JSON)
         LoginRequest loginRequest = ctx.bodyAsClass(LoginRequest.class);
-        String token = authService.authenticate(loginRequest.email(), loginRequest.password());
 
-        ctx.json(Map.of("token", token));
+        // 2. Chama o serviço que faz tudo de uma vez (Autentica, gera token e busca nome)
+        Map<String, String> authResponse = authService.authenticate(loginRequest.email(), loginRequest.password());
+
+        // 3. Envia o Map (contendo "token" e "username") direto para o frontend
+        ctx.json(authResponse);
     }
-
 }

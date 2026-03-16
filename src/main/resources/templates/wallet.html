@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>CryptoSystem - Minha Carteira</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+    <style>body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }</style>
+</head>
+<body class="bg-[#0f172a] text-white min-h-screen">
+
+<nav class="border-b border-slate-800 bg-[#1e293b]/50 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent cursor-pointer"
+            onclick="window.location.href='/dashboard'">
+            CryptoSystem
+        </h1>
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="text-sm text-slate-300 hover:text-white transition-colors">Dashboard</a>
+            <div class="flex flex-col items-end border-l border-slate-700 pl-6">
+                <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Saldo Total Est.</span>
+                <span id="userTotalBalance" class="text-sm font-mono text-emerald-400 font-bold">$ 0.00</span>
+            </div>
+            <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">Sair</button>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-5xl mx-auto px-4 py-12">
+    <header class="flex justify-between items-end mb-10">
+        <div>
+            <h2 class="text-3xl font-bold">Ativos na Carteira</h2>
+            <p class="text-slate-400">Gerencie suas posses e movimente seu saldo.</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="openWalletOpModal('DEPOSIT')"
+                    class="bg-emerald-600 hover:bg-emerald-500 px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg shadow-emerald-500/20">
+                DEPOSITAR USD
+            </button>
+            <button onclick="openWalletOpModal('WITHDRAW')"
+                    class="bg-slate-700 hover:bg-slate-600 px-6 py-2.5 rounded-xl text-sm font-bold transition-all">
+                SACAR USD
+            </button>
+        </div>
+    </header>
+
+    <section class="bg-[#1e293b] rounded-2xl border border-slate-700 shadow-xl overflow-hidden">
+        <table class="w-full text-left">
+            <thead>
+            <tr class="text-slate-400 text-sm border-b border-slate-700 bg-slate-800/50">
+                <th class="p-6 font-medium">Ativo</th>
+                <th class="p-6 font-medium">Quantidade</th>
+                <th class="p-6 font-medium text-right">Ações</th>
+            </tr>
+            </thead>
+            <tbody id="walletTableBody" class="divide-y divide-slate-700/50">
+            </tbody>
+        </table>
+
+        <div id="emptyState" class="hidden p-20 text-center">
+            <p class="text-slate-400 font-medium">Você ainda não possui ativos nesta carteira.</p>
+            <a href="/dashboard" class="text-blue-400 text-sm hover:underline mt-2 inline-block">Ir para o mercado</a>
+        </div>
+    </section>
+</main>
+
+<div id="walletOpModal"
+     class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 w-full max-w-sm rounded-2xl p-8 shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 id="opModalTitle" class="text-xl font-bold">Operação</h3>
+            <button onclick="closeWalletOpModal()" class="text-slate-500 hover:text-white text-2xl">&times;</button>
+        </div>
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs text-slate-500 uppercase font-bold tracking-wider">Valor em USD</label>
+                <input type="number" id="opAmount" step="0.01"
+                       class="w-full bg-[#0f172a] border border-slate-700 rounded-lg p-3 mt-1 focus:outline-none focus:border-blue-500 font-mono text-white"
+                       placeholder="0.00">
+            </div>
+            <button id="btnConfirmOp" onclick="confirmWalletOp()"
+                    class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">
+                Confirmar
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="tradeModal"
+     class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 w-full max-w-md rounded-2xl p-8 shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <span id="modalActionTitle">Negociar</span>
+                <span id="modalCoinName" class="text-blue-400">---</span>
+            </h3>
+            <button onclick="closeModal()" class="text-slate-500 hover:text-white text-2xl">&times;</button>
+        </div>
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs text-slate-500 uppercase font-bold tracking-wider">Quantidade da Moeda</label>
+                <input type="number" id="tradeAmount" step="0.000001"
+                       class="w-full bg-[#0f172a] border border-slate-700 rounded-lg p-3 mt-1 focus:outline-none focus:border-blue-500 font-mono text-white"
+                       placeholder="0.00">
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeModal()"
+                        class="flex-1 px-4 py-3 rounded-lg font-bold text-slate-400 hover:bg-slate-800 transition-all">
+                    Cancelar
+                </button>
+                <button id="btnConfirmTrade" onclick="confirmTrade()"
+                        class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login';
+
+    let currentOpMode = ''; // 'DEPOSIT' ou 'WITHDRAW'
+
+    // --- FUNÇÕES DE CARREGAMENTO ---
+    async function loadWallet() {
+        try {
+            const res = await fetch('/api/wallet/summary', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            if (!res.ok) throw new Error("Erro ao carregar");
+            const data = await res.json();
+
+            document.getElementById('userTotalBalance').innerText = `$ ${data.totalBalanceUsd.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+
+            const tbody = document.getElementById('walletTableBody');
+            const items = data.assets || [];
+
+            if (items.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                tbody.innerHTML = '';
+            } else {
+                document.getElementById('emptyState').classList.add('hidden');
+                tbody.innerHTML = items.map(item => `
+                    <tr class="hover:bg-slate-800/30 transition-colors">
+                        <td class="p-6">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-slate-200">${item.coinId.toUpperCase()}</span>
+                                <span class="text-[10px] text-slate-500">Ativo Digital</span>
+                            </div>
+                        </td>
+                        <td class="p-6">
+                            <div class="flex flex-col">
+                                <span class="font-mono text-slate-300">${item.amount.toFixed(6)}</span>
+                                <span class="text-xs text-emerald-500/80">$ ${item.valueInUsd.toLocaleString('en-US', {minimumFractionDigits: 2})}</span>
+                            </div>
+                        </td>
+                        <td class="p-6 text-right space-x-2">
+                            ${item.coinId.toLowerCase() !== 'usd' ? `
+                                <button onclick="openTradeModal('${item.coinId}', 'BUY')" class="text-emerald-400 text-xs font-bold hover:underline">COMPRAR</button>
+                                <button onclick="openTradeModal('${item.coinId}', 'SELL')" class="text-red-400 text-xs font-bold hover:underline">VENDER</button>
+                            ` : '<span class="text-slate-500 text-xs italic">Moeda Base</span>'}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // --- OPERAÇÕES DE CARTEIRA (DEPÓSITO/SAQUE) ---
+    function openWalletOpModal(mode) {
+        currentOpMode = mode;
+        document.getElementById('opModalTitle').innerText = mode === 'DEPOSIT' ? 'Depositar USD' : 'Sacar USD';
+        document.getElementById('opAmount').value = '';
+        document.getElementById('walletOpModal').classList.remove('hidden');
+    }
+
+    function closeWalletOpModal() {
+        document.getElementById('walletOpModal').classList.add('hidden');
+    }
+
+    async function confirmWalletOp() {
+        const amount = document.getElementById('opAmount').value;
+        if (!amount || amount <= 0) return alert("Digite um valor válido");
+
+        const endpoint = currentOpMode === 'DEPOSIT' ? '/api/wallet/deposit' : '/api/wallet/withdraw';
+
+        try {
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    currencyCode: 'usd', // Usando o nome que você definiu no record
+                    amount: parseFloat(amount)
+                })
+            });
+
+            if (res.ok) {
+                alert("Operação realizada!");
+                closeWalletOpModal();
+                loadWallet();
+            } else {
+                const txt = await res.text();
+                alert("Erro: " + txt);
+            }
+        } catch (err) {
+            alert("Erro de conexão");
+        }
+    }
+
+    // --- COMPRA E VENDA (MANTIDOS) ---
+    function openTradeModal(coinId, mode) {
+        selectedCoin = coinId;
+        currentMode = mode;
+        document.getElementById('modalActionTitle').innerText = mode === 'BUY' ? 'Comprar' : 'Vender';
+        document.getElementById('modalCoinName').innerText = coinId.toUpperCase();
+        document.getElementById('tradeModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('tradeModal').classList.add('hidden');
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = '/';
+    }
+
+    loadWallet();
+</script>
+</body>
+</html>
