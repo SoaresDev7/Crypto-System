@@ -18,4 +18,6 @@ public interface WalletRepository {
     List<Transaction> getHistory(Integer userId);
 
     Map<String, BigDecimal> findAllBalancesByUser(Integer userId);
+
+
 }
