@@ -72,7 +72,7 @@
                 <label class="text-xs text-slate-500 uppercase font-bold tracking-wider">Valor em USD</label>
                 <input type="number" id="opAmount" step="0.01" class="w-full bg-[#0f172a] border border-slate-700 rounded-lg p-3 mt-1 focus:outline-none focus:border-blue-500 font-mono text-white" placeholder="0.00">
             </div>
-            <button id="btnConfirmOp" onclick="confirmWalletOp()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">
+            <button onclick="confirmWalletOp()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">
                 Confirmar
             </button>
         </div>
@@ -95,7 +95,7 @@
             </div>
             <div class="flex gap-3 mt-6">
                 <button onclick="closeModal()" class="flex-1 px-4 py-3 rounded-lg font-bold text-slate-400 hover:bg-slate-800 transition-all">Cancelar</button>
-                <button id="btnConfirmTrade" onclick="confirmTrade()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">Confirmar</button>
+                <button onclick="confirmTrade()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all">Confirmar</button>
             </div>
         </div>
     </div>
@@ -106,8 +106,16 @@
     if (!token) window.location.href = '/login';
 
     let currentOpMode = ''; // 'DEPOSIT' ou 'WITHDRAW'
+    let selectedCoin = '';
+    let currentTradeMode = ''; // 'BUY' ou 'SELL'
 
-    // --- FUNÇÕES DE CARREGAMENTO ---
+    function formatAmount(value, isUsd = false) {
+        return Number(value).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: isUsd ? 2 : 8
+        });
+    }
+
     async function loadWallet() {
         try {
             const res = await fetch('/api/wallet/summary', {
@@ -116,10 +124,10 @@
             if (!res.ok) throw new Error("Erro ao carregar");
             const data = await res.json();
 
-            document.getElementById('userTotalBalance').innerText = `$ ${data.totalBalanceUsd.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('userTotalBalance').innerText = `$ ${formatAmount(data.totalBalanceUsd, true)}`;
 
             const tbody = document.getElementById('walletTableBody');
-            const items = data.balances || [];
+            const items = data.assets || [];
 
             if (items.length === 0) {
                 document.getElementById('emptyState').classList.remove('hidden');
@@ -129,15 +137,13 @@
                 tbody.innerHTML = items.map(item => `
                     <tr class="hover:bg-slate-800/30 transition-colors">
                         <td class="p-6">
-                            <div class="flex items-center gap-3">
-                                <span class="font-bold text-slate-200">${item.coinId.toUpperCase()}</span>
-                            </div>
+                            <span class="font-bold text-slate-200">${item.coinId.toUpperCase()}</span>
                         </td>
-                        <td class="p-6 font-mono text-slate-300">${item.amount.toFixed(6)}</td>
+                        <td class="p-6 font-mono text-slate-300">${formatAmount(item.amount, item.coinId === 'usd')}</td>
                         <td class="p-6 text-right space-x-2">
                             ${item.coinId !== 'usd' ? `
-                                <button onclick="openTradeModal('${item.coinId}', 'BUY')" class="text-emerald-400 text-xs font-bold hover:underline">COMPRAR</button>
-                                <button onclick="openTradeModal('${item.coinId}', 'SELL')" class="text-red-400 text-xs font-bold hover:underline">VENDER</button>
+                                <button onclick="openTradeModal('${item.coinId}', 'BUY')" class="text-emerald-400 text-xs font-bold hover:underline uppercase">Comprar</button>
+                                <button onclick="openTradeModal('${item.coinId}', 'SELL')" class="text-red-400 text-xs font-bold hover:underline uppercase">Vender</button>
                             ` : '<span class="text-slate-500 text-xs italic">Moeda Base</span>'}
                         </td>
                     </tr>
@@ -146,7 +152,7 @@
         } catch (err) { console.error(err); }
     }
 
-    // --- OPERAÇÕES DE CARTEIRA (DEPÓSITO/SAQUE) ---
+    // --- LOGICA DE DEPÓSITO E SAQUE ---
     function openWalletOpModal(mode) {
         currentOpMode = mode;
         document.getElementById('opModalTitle').innerText = mode === 'DEPOSIT' ? 'Depositar USD' : 'Sacar USD';
@@ -154,9 +160,7 @@
         document.getElementById('walletOpModal').classList.remove('hidden');
     }
 
-    function closeWalletOpModal() {
-        document.getElementById('walletOpModal').classList.add('hidden');
-    }
+    function closeWalletOpModal() { document.getElementById('walletOpModal').classList.add('hidden'); }
 
     async function confirmWalletOp() {
         const amount = document.getElementById('opAmount').value;
@@ -167,39 +171,60 @@
         try {
             const res = await fetch(endpoint, {
                 method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    currencyCode: 'usd', // Usando o nome que você definiu no record
-                    amount: parseFloat(amount)
-                })
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currencyCode: 'usd', amount: parseFloat(amount) })
             });
 
             if (res.ok) {
-                alert("Operação realizada!");
                 closeWalletOpModal();
                 loadWallet();
             } else {
-                const txt = await res.text();
-                alert("Erro: " + txt);
+                alert("Erro na operação: " + await res.text());
             }
         } catch (err) { alert("Erro de conexão"); }
     }
 
-    // --- COMPRA E VENDA (MANTIDOS) ---
+    // --- LOGICA DE COMPRA E VENDA ---
     function openTradeModal(coinId, mode) {
         selectedCoin = coinId;
-        currentMode = mode;
+        currentTradeMode = mode;
         document.getElementById('modalActionTitle').innerText = mode === 'BUY' ? 'Comprar' : 'Vender';
         document.getElementById('modalCoinName').innerText = coinId.toUpperCase();
+        document.getElementById('tradeAmount').value = '';
         document.getElementById('tradeModal').classList.remove('hidden');
     }
 
     function closeModal() { document.getElementById('tradeModal').classList.add('hidden'); }
 
-    function logout() { localStorage.clear(); window.location.href = '/'; }
+    async function confirmTrade() {
+        const amount = document.getElementById('tradeAmount').value;
+        if (!amount || amount <= 0) return alert("Digite uma quantidade válida");
+
+        // Aqui definimos para qual endpoint do seu TradeController vamos enviar
+        const endpoint = currentTradeMode === 'BUY' ? '/api/wallet/buy' : '/api/wallet/sell';
+
+        try {
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    coinId: selectedCoin,
+                    amount: parseFloat(amount)
+                })
+            });
+
+            if (res.ok) {
+                alert(`${currentTradeMode === 'BUY' ? 'Compra' : 'Venda'} realizada!`);
+                closeModal();
+                loadWallet();
+            } else {
+                const errorMsg = await res.text();
+                alert("Erro: " + errorMsg);
+            }
+        } catch (err) { alert("Erro de conexão ao realizar trade"); }
+    }
+
+    function logout() { localStorage.clear(); window.location.href = '/login'; }
 
     loadWallet();
 </script>
