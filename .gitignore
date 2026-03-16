@@ -65,3 +65,10 @@ local.properties
 /logs/app.log
 
 **/application.properties
+
+# Configurações de Ambiente (SENSÍVEL!)
+.env
+.env.local
+
+# Docker logs
+.docker/
