@@ -5,6 +5,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.projeto.crypto.api.controllers.*;
 import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.*;
+import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
 import com.projeto.crypto.infrastructure.external.*;
@@ -38,6 +39,7 @@ public class App {
     private static WalletService walletService;
     private static TradeService tradeService;
     private static TradeController tradeController;
+    private static AdminController adminController;
 
     public static void main(String[] args) {
         try {
@@ -68,23 +70,21 @@ public class App {
     }
 
     private static void registrarServicos() {
-        var userRepository = new UserRepositoryImpl();
+        UserRepository userRepository = new UserRepositoryImpl();
+        WalletRepositoryImpl walletRepository = new WalletRepositoryImpl();
         jwtProvider = new JwtProvider();
         emailService = new EmailService();
         authService = new AuthService(userRepository, jwtProvider);
         authController = new AuthController(authService);
-        userService = new UserService(userRepository, emailService);
+        userService = new UserService(userRepository, emailService, walletRepository);
         userController = new UserController(userService);
+        geckoClient = new CoinGeckoClient();
+        walletService = new WalletService(walletRepository);
+        adminController = new AdminController(userService, walletService, geckoClient);
 
         // Inicializa o GeckoClient (que agora possui o CACHE interno)
-        geckoClient = new CoinGeckoClient();
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
-
-        var walletRepository = new WalletRepositoryImpl();
-
-        // WalletService agora recebe as atualizações que fizemos
-        walletService = new WalletService(walletRepository);
 
         // Passamos o geckoClient para o WalletController para o resumo usar o cache
         walletController = new WalletController(walletService, geckoClient);
@@ -169,6 +169,12 @@ public class App {
         // ROTAS DE NEGOCIAÇÃO (Ajustadas para bater com o Frontend)
         app.post("/api/wallet/buy", tradeController::buy, Role.USER);
         app.post("/api/wallet/sell", tradeController::sell, Role.USER);
+
+        // ROTAS ADMIN
+        app.get("/api/admin/stats/global", adminController::getGlobalSts, Role.ADMIN);
+        app.get("/api/admin/users", adminController::listUsers, Role.ADMIN);
+        app.get("/api/admin/users/{id}", adminController::getUserDetails, Role.ADMIN);
+        app.patch("/api/admin/users/{id}/status", adminController::toggleStatus, Role.ADMIN);
     }
 
     private static TemplateEngine configurarThymeleaf() {

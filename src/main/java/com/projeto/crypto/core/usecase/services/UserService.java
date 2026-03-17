@@ -3,19 +3,24 @@ package com.projeto.crypto.core.usecase.services;
 import com.projeto.crypto.core.domain.User;
 import com.projeto.crypto.core.exceptions.DomainException;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
+import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class UserService {
 
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final WalletRepository walletRepository;
 
-    public UserService(UserRepository userRepository, EmailService emailService) {
+    public UserService(UserRepository userRepository, EmailService emailService, WalletRepository walletRepository) {
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.walletRepository = walletRepository;
     }
 
     public void execute(String username, String email, String password) {
@@ -58,4 +63,27 @@ public class UserService {
         }
         return user;
     }
+
+    public List<User> findAll() {
+        return userRepository.findAllUsers();
+    }
+
+    public void setUserStatus(Integer userId, Integer adminId, boolean active) {
+        if (userId.equals(adminId)) {
+            throw new IllegalArgumentException("Um administrador não pode desativar a própria conta!");
+        }
+
+        userRepository.updateUserStatus(userId, active);
+    }
+
+    public Map<String, Object> getUserFullProfile(Integer id) {
+        User user = userRepository.findById(id);
+        if (user == null) {
+            throw new RuntimeException("Usuário não encontrado");
+        }
+        var balances = walletRepository.findAllBalancesByUser(id);
+
+        return Map.of("user", user, "wallets", balances);
+    }
+
 }

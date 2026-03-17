@@ -6,6 +6,7 @@ import com.projeto.crypto.infrastructure.db.DbConnection;
 
 import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.*;
 
 public class WalletRepositoryImpl implements WalletRepository {
@@ -122,5 +123,41 @@ public class WalletRepositoryImpl implements WalletRepository {
         }
         return balances;
     }
+
+    @Override
+    public Map<String, BigDecimal> getSystemGlobalLiquidity() {
+        String sql = "SELECT coin_id, SUM(balance) as total_balance FROM wallets GROUP BY coin_id";
+        Map<String, BigDecimal> liquidity = new HashMap<>();
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                liquidity.put(rs.getString("coin_id"), rs.getBigDecimal("total_balance"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar liquididade", e);
+        }
+        return liquidity;
+    }
+
+
+    @Override
+    public Map<LocalDate, BigDecimal> getGlobalVolumeHistory() {
+        String sql = "SELECT CAST(created_at AS DATE) as date, SUM(ABS(amount)) as daily_volume FROM transactions GROUP BY date ORDER BY date ASC";
+        Map<LocalDate, BigDecimal> history = new LinkedHashMap<>();
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                history.put(rs.getDate("date").toLocalDate(), rs.getBigDecimal("daily_volume"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar histórico", e);
+        }
+        return history;
+    }
+
 }
 

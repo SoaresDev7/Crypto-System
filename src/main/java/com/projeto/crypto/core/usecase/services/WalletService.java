@@ -10,6 +10,7 @@ import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -140,5 +141,27 @@ public class WalletService {
     private void registrarTransacaoSimples(Integer userId, String coinId, BigDecimal amount, OperationType type) {
         Transaction t = new Transaction(null, userId, coinId, amount, type, LocalDateTime.now());
         walletRepository.saveTransaction(t);
+    }
+
+    public Map<String, Object> getAdminDashboard(CoinGeckoClient gecko) {
+        Map<String, BigDecimal> liquidity = walletRepository.getSystemGlobalLiquidity();
+        BigDecimal totalLiquidity = BigDecimal.ZERO;
+        Map<String, BigDecimal> detailedLiquidity = new HashMap<>();
+
+        for (Map.Entry<String, BigDecimal> entry : liquidity.entrySet()) {
+            BigDecimal price = entry.getKey().equalsIgnoreCase("usd")
+                    ? BigDecimal.ONE
+                    : gecko.getCoinPrice(entry.getKey(), "usd");
+
+            BigDecimal valueInUsd = entry.getValue().multiply(price != null ? price : BigDecimal.ZERO);
+            totalLiquidity = totalLiquidity.add(valueInUsd);
+            detailedLiquidity.put(entry.getKey(), valueInUsd);
+        }
+
+        return Map.of(
+                "totalValueInSystem", totalLiquidity,
+                "liquidityByCoin", liquidity,
+                "volumeHistory", walletRepository.getGlobalVolumeHistory()
+        );
     }
 }

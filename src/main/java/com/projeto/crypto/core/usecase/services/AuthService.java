@@ -1,9 +1,9 @@
 package com.projeto.crypto.core.usecase.services;
 
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
-import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
+
 import java.util.Map;
 
 public class AuthService {
@@ -24,7 +24,7 @@ public class AuthService {
 
         // NOVA VALIDAÇÃO: Bloqueia o login se a conta não estiver ativa
         if (!user.isActive()) {
-            throw new RuntimeException("Esta conta ainda não foi ativada. Por favor, insira o código enviado para o seu e-mail!");
+            throw new RuntimeException("Esta conta ainda não foi ativada.");
         }
 
         if (!PasswordHasher.checkPassword(password, user.getPassword())) {

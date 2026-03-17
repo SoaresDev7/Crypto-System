@@ -3,6 +3,7 @@ package com.projeto.crypto.infrastructure.db.repository;
 import com.projeto.crypto.core.domain.Transaction;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +19,10 @@ public interface WalletRepository {
     List<Transaction> getHistory(Integer userId);
 
     Map<String, BigDecimal> findAllBalancesByUser(Integer userId);
+
+    Map<String, BigDecimal> getSystemGlobalLiquidity();
+
+    Map<LocalDate, BigDecimal> getGlobalVolumeHistory();
 
 
 }

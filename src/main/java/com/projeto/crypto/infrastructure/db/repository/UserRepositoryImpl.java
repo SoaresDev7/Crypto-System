@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class UserRepositoryImpl implements UserRepository {
@@ -118,7 +120,7 @@ public class UserRepositoryImpl implements UserRepository {
 
             stmt.setInt(1, id);
             ResultSet rs = stmt.executeQuery();
-
+            //Lembrar de remodelar esse método
             if (rs.next()) {
                 return new User(
                         rs.getLong("id"),
@@ -135,6 +137,54 @@ public class UserRepositoryImpl implements UserRepository {
         }
         return null;
 
+    }
+
+    @Override
+    public List<User> findAllUsers() {
+        String sql = "SELECT id, username, email, role, is_active FROM users ORDER BY id ASC";
+        List<User> users = new ArrayList<>();
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                users.add(new User(
+                        rs.getLong("id"),
+                        rs.getString("username"),
+                        rs.getString("email"),
+                        null,
+                        Role.valueOf(rs.getString("role")),
+                        rs.getBoolean("is_active"),
+                        null
+                ));
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar usuários: " + e.getMessage());
+        }
+
+        return users;
+    }
+
+    @Override
+    public void updateUserStatus(Integer id, boolean active) {
+        String sql = "UPDATE users SET is_active = ? WHERE id = ?";
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setBoolean(1, active);
+            stmt.setLong(2, id);
+
+            int affectedRows = stmt.executeUpdate();
+            if (affectedRows == 0) {
+                throw new RuntimeException("Usuário não encontrado para atualizar status.");
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao atualizar status do usuário: " + e.getMessage(), e);
+
+        }
     }
 
     // Helper method para evitar duplicação de mapeamento

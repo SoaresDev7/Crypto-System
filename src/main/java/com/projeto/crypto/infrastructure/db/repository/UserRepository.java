@@ -2,6 +2,7 @@ package com.projeto.crypto.infrastructure.db.repository;
 
 import com.projeto.crypto.core.domain.User;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository {
@@ -15,4 +16,8 @@ public interface UserRepository {
     Optional<User> findByEmail(String email);
 
     User findById(Integer id);
+
+    List<User> findAllUsers();
+
+    void updateUserStatus(Integer id, boolean active);
 }
