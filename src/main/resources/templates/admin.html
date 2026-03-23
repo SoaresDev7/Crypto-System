@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>CryptoSystem - Painel Administrativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
+</head>
+<body class="bg-[#0f172a] text-white min-h-screen">
+
+<nav class="border-b border-slate-800 bg-[#1e293b]/50 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        <h1 class="text-xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
+            Admin Panel
+        </h1>
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="text-sm text-slate-300 hover:text-white transition-colors">Voltar ao App</a>
+            <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">Sair</button>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-12">
+    <header class="mb-10">
+        <h2 class="text-3xl font-bold text-white">Dashboard do Sistema</h2>
+        <p class="text-slate-400">Monitoramento de ativos e contas globais.</p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="bg-gradient-to-br from-purple-600/20 to-blue-600/20 border border-purple-500/30 p-6 rounded-2xl shadow-xl transition-all hover:scale-[1.02]">
+            <span class="text-[10px] uppercase text-purple-400 font-black tracking-widest">Patrimônio em Custódia (USD)</span>
+            <h3 id="globalTotalValue" class="text-3xl font-mono font-bold mt-2 text-white">$ 0.00</h3>
+            <p id="totalValueSub" class="text-xs text-slate-500 mt-2 italic">Soma de criptos + fiat (Cotação real)</p>
+        </div>
+
+        <div class="bg-[#1e293b] border border-slate-700 p-6 rounded-2xl shadow-xl transition-all hover:scale-[1.02]">
+            <span class="text-[10px] uppercase text-slate-500 font-bold tracking-widest">Liquidez em Dólar</span>
+            <h3 id="globalUsdLiquidity" class="text-3xl font-mono font-bold mt-2 text-emerald-400">$ 0.00</h3>
+            <p class="text-xs text-slate-500 mt-2 italic">Total de USD disponível em todas as contas</p>
+        </div>
+
+        <div class="bg-[#1e293b] border border-slate-700 p-6 rounded-2xl shadow-xl transition-all hover:scale-[1.02]">
+            <span class="text-[10px] uppercase text-slate-500 font-bold tracking-widest">Total de Contas</span>
+            <div class="flex items-baseline gap-2 mt-2">
+                <h3 id="userCount" class="text-3xl font-mono font-bold text-blue-400">0</h3>
+                <span class="text-slate-500 text-sm italic">investidores</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2 italic">Base de usuários ativos e inativos</p>
+        </div>
+    </div>
+
+    <section>
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="w-1.5 h-5 bg-purple-500 rounded-full"></span>
+                Gestão de Usuários
+            </h3>
+        </div>
+
+        <div class="bg-[#1e293b] rounded-2xl border border-slate-700 overflow-hidden shadow-2xl">
+            <table class="w-full text-left">
+                <thead>
+                <tr class="text-slate-400 text-sm border-b border-slate-700 bg-slate-800/50">
+                    <th class="p-6 font-medium">Usuário</th>
+                    <th class="p-6 font-medium">Cargo</th>
+                    <th class="p-6 font-medium">Status</th>
+                    <th class="p-6 font-medium text-right">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-slate-700/50"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    // --- SEGURANÇA ADMIN ---
+    // Bloqueia funções de "investidor" que podem estar em scripts globais
+    // Isso evita o NullPointerException no Java (userId null)
+    window.updateWalletBalance = function() { console.log("Ação de carteira ignorada para Admin."); };
+    window.loadHistory = function() { return; };
+    window.fetchData = function() { return; };
+
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login';
+
+    const formatter = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+    });
+
+    /**
+     * Busca estatísticas globais do sistema (getGlobalSts)
+     * Trata o erro 429 da CoinGecko para não interromper o painel
+     */
+    async function loadGlobalStats() {
+        try {
+            const res = await fetch('/api/admin/stats/global', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (res.ok) {
+                const stats = await res.json();
+                const totalPatrimonio = stats.totalValueInSystem || 0;
+                const usdLiquidity = stats.liquidityByCoin ? (stats.liquidityByCoin['usd'] || 0) : 0;
+
+                document.getElementById('globalTotalValue').innerText = formatter.format(totalPatrimonio);
+                document.getElementById('globalUsdLiquidity').innerText = formatter.format(usdLiquidity);
+
+                const sub = document.getElementById('totalValueSub');
+                sub.innerText = "Soma de criptos + fiat (Cotação real)";
+                sub.classList.remove('text-amber-500');
+            } else if (res.status === 429 || res.status === 500) {
+                document.getElementById('globalTotalValue').innerText = "Indisponível";
+                const sub = document.getElementById('totalValueSub');
+                sub.innerText = "API de Cotação em limite (429)";
+                sub.classList.add('text-amber-500');
+            }
+        } catch (err) {
+            console.warn("Erro ao carregar estatísticas globais:", err);
+        }
+    }
+
+    /**
+     * Lista todos os usuários do sistema
+     */
+    async function loadUsers() {
+        try {
+            const res = await fetch('/api/admin/users', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!res.ok) {
+                if(res.status === 403) window.location.href = '/dashboard';
+                return;
+            }
+
+            const users = await res.json();
+            document.getElementById('userCount').innerText = users.length;
+            const tbody = document.getElementById('usersTableBody');
+
+            tbody.innerHTML = users.map(user => {
+                const isAtivo = user.isActive !== undefined ? user.isActive : user.active;
+                return `
+                <tr class="hover:bg-slate-800/30 transition-colors">
+                    <td class="p-6">
+                        <div class="flex flex-col">
+                            <span class="font-bold text-slate-200">${user.username}</span>
+                            <span class="text-[10px] text-slate-500">${user.email}</span>
+                        </div>
+                    </td>
+                    <td class="p-6">
+                        <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase ${user.role === 'ADMIN' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'}">
+                            ${user.role}
+                        </span>
+                    </td>
+                    <td class="p-6">
+                        <span class="flex items-center gap-2 ${isAtivo ? 'text-emerald-400' : 'text-red-400'} text-[10px] font-black uppercase">
+                            <span class="w-1.5 h-1.5 rounded-full ${isAtivo ? 'bg-emerald-400' : 'bg-red-400'}"></span>
+                            ${isAtivo ? 'ATIVO' : 'BANIDO'}
+                        </span>
+                    </td>
+                    <td class="p-6 text-right space-x-2">
+                        <button onclick="window.location.href='/admin/user-details?id=${user.id}'" class="text-[10px] font-bold border border-slate-700 px-3 py-2 rounded hover:bg-slate-700 transition-all">DETALHES</button>
+                        <button onclick="toggleStatus(${user.id}, ${isAtivo})" class="text-[10px] font-bold border px-3 py-2 rounded transition-all ${isAtivo ? 'border-red-900/50 text-red-400 hover:bg-red-500 hover:text-white' : 'border-emerald-900/50 text-emerald-400 hover:bg-emerald-500 hover:text-white'}">
+                            ${isAtivo ? 'BANIR' : 'ATIVAR'}
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    /**
+     * Ativa ou desativa a conta de um usuário
+     */
+    async function toggleStatus(id, current) {
+        if(!confirm(`Deseja realmente ${current ? 'BANIR' : 'ATIVAR'} este usuário?`)) return;
+
+        try {
+            const res = await fetch(`/api/admin/users/${id}/status`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ active: !current })
+            });
+
+            if (res.ok) {
+                loadUsers();
+                loadGlobalStats();
+            }
+        } catch (err) {
+            console.error("Erro ao alterar status:", err);
+        }
+    }
+
+    function logout() { localStorage.clear(); window.location.href = '/login'; }
+
+    // Inicialização
+    loadUsers();
+    loadGlobalStats();
+</script>
+</body>
+</html>

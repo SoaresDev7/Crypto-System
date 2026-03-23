@@ -80,20 +80,19 @@ public class App {
         userController = new UserController(userService);
         geckoClient = new CoinGeckoClient();
         walletService = new WalletService(walletRepository);
+
+        // AdminController inicializado com as dependências necessárias
         adminController = new AdminController(userService, walletService, geckoClient);
 
-        // Inicializa o GeckoClient (que agora possui o CACHE interno)
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
 
-        // Passamos o geckoClient para o WalletController para o resumo usar o cache
         walletController = new WalletController(walletService, geckoClient);
 
         var logProvider = new LogNotificationProvider();
         var emailProvider = new EmailNotificationProvider(emailService, userService);
         var notificationManager = new NotificationManager(List.of(logProvider, emailProvider));
 
-        // TradeService centraliza as operações de compra/venda
         tradeService = new TradeService(walletService, geckoClient, notificationManager, userService);
         tradeController = new TradeController(tradeService);
     }
@@ -103,18 +102,16 @@ public class App {
         mapper.registerModule(new JavaTimeModule());
 
         return Javalin.create(config -> {
-            // Correção aqui: Usando o método correto para definir o mapper do Jackson
             config.jsonMapper(new JavalinJackson());
-
             config.requestLogger.http((ctx, ms) -> {
                 logger.info("HTTP {} {} - {}ms", ctx.method(), ctx.path(), ms);
             });
-
             config.fileRenderer(new JavalinThymeleaf(configurarThymeleaf()));
         }).start(PORTA_PADRAO);
     }
 
     private static void configurarRotas(Javalin app) {
+        // Interceptor de segurança (Middleware)
         app.beforeMatched(ctx -> {
             var permittedRoles = ctx.routeRoles();
 
@@ -144,7 +141,7 @@ public class App {
             }
         });
 
-        // PÁGINAS
+        // --- PÁGINAS ---
         app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
@@ -152,12 +149,16 @@ public class App {
         app.get("/wallet", ctx -> ctx.render("wallet.html"), Role.USER);
         app.get("/verify", ctx -> ctx.render("verify.html"), Role.ANYONE);
 
-        // API AUTH
+        // Nova Rota: Página de Administração
+        app.get("/admin", ctx -> ctx.render("admin.html"), Role.ADMIN);
+        app.get("/admin/user-details", ctx -> ctx.render("user-details.html"), Role.ADMIN); // <-- ADICIONE ESTA
+
+        // --- API AUTH ---
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
 
-        // API MERCADO E CARTEIRA
+        // --- API MERCADO E CARTEIRA ---
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
@@ -166,11 +167,10 @@ public class App {
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
 
-        // ROTAS DE NEGOCIAÇÃO (Ajustadas para bater com o Frontend)
         app.post("/api/wallet/buy", tradeController::buy, Role.USER);
         app.post("/api/wallet/sell", tradeController::sell, Role.USER);
 
-        // ROTAS ADMIN
+        // --- ROTAS EXCLUSIVAS ADMIN ---
         app.get("/api/admin/stats/global", adminController::getGlobalSts, Role.ADMIN);
         app.get("/api/admin/users", adminController::listUsers, Role.ADMIN);
         app.get("/api/admin/users/{id}", adminController::getUserDetails, Role.ADMIN);

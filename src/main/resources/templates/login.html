@@ -47,6 +47,18 @@
 </div>
 
 <script>
+    // Função auxiliar para ler o cargo de dentro do Token JWT
+    function getRoleFromToken(token) {
+        try {
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(window.atob(base64));
+            return payload.role; // Retorna 'ADMIN' ou 'USER'
+        } catch (e) {
+            return null;
+        }
+    }
+
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(e.target);
@@ -62,11 +74,18 @@
             if (response.ok) {
                 const result = await response.json();
 
-                // --- MUDANÇA AQUI: SALVANDO O NOME E O TOKEN ---
-                localStorage.setItem('token', result.token);     // Guarda o JWT
-                localStorage.setItem('username', result.username); // Guarda o Nome (ex: Gabriel)
+                // Salvando os dados essenciais
+                localStorage.setItem('token', result.token);
+                localStorage.setItem('username', result.username);
 
-                window.location.href = '/dashboard';
+                // Identificando o cargo para redirecionamento
+                const userRole = getRoleFromToken(result.token);
+
+                if (userRole === 'ADMIN') {
+                    window.location.href = '/admin'; // Redireciona para o Painel ADM
+                } else {
+                    window.location.href = '/dashboard'; // Redireciona para o Dashboard comum
+                }
             } else {
                 alert('Erro ao fazer login. Verifique as suas credenciais.');
             }
