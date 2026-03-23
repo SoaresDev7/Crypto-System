@@ -26,6 +26,8 @@
             </div>
 
             <div id="userMenu" class="hidden flex items-center gap-6 border-l border-slate-700 pl-6">
+                <div id="adminLinkContainer"></div>
+
                 <a href="/wallet" class="text-sm font-medium text-slate-300 hover:text-blue-400 transition-colors flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
@@ -132,6 +134,16 @@
     const token = localStorage.getItem('token');
     let selectedCoinId = '';
 
+    // Função para decodificar o cargo do Token
+    function getRoleFromToken(token) {
+        try {
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(window.atob(base64));
+            return payload.role;
+        } catch (e) { return null; }
+    }
+
     async function fetchData() {
         if (token) {
             document.getElementById('guestMenu').classList.add('hidden');
@@ -140,6 +152,16 @@
             const savedName = localStorage.getItem('username');
             if (savedName && savedName !== "undefined") {
                 document.getElementById('userAccountName').innerText = savedName;
+            }
+
+            // Verificação de Admin para mostrar botão do Painel
+            const role = getRoleFromToken(token);
+            if (role === 'ADMIN') {
+                document.getElementById('adminLinkContainer').innerHTML = `
+                    <a href="/admin" class="text-xs font-bold bg-purple-600/20 text-purple-400 px-3 py-1.5 rounded-lg border border-purple-500/30 hover:bg-purple-600 hover:text-white transition-all">
+                        Painel ADM
+                    </a>
+                `;
             }
 
             updateWalletBalance();
@@ -257,14 +279,13 @@
         } catch (e) { errorOverlay.classList.remove('hidden'); }
     }
 
-    // LÓGICA DO MODAL E NEGOCIAÇÃO
     function tentarNegociar(coinId, symbol) {
         if (!token) {
             alert("Faça login para negociar.");
             window.location.href = "/login";
             return;
         }
-        selectedCoinId = coinId; // Ex: 'bitcoin'
+        selectedCoinId = coinId;
         document.getElementById('modalCoinName').innerText = symbol.toUpperCase();
         document.getElementById('tradeAmount').value = '';
         document.getElementById('tradeModal').classList.remove('hidden');
@@ -302,7 +323,7 @@
             if (res.ok) {
                 alert("Compra realizada com sucesso!");
                 closeModal();
-                fetchData(); // Atualiza saldo e histórico sem F5 total
+                fetchData();
             } else {
                 const msg = await res.text();
                 alert("Erro: " + msg);
