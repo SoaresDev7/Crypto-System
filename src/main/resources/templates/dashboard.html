@@ -1,36 +1,49 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html>
 <head>
     <meta charset="UTF-8">
     <title>CryptoSystem - Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif !important; }
-        .hidden { display: none; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+        }
+
+        .hidden {
+            display: none;
+        }
     </style>
 </head>
 <body class="bg-[#0f172a] text-white min-h-screen">
 
 <nav class="border-b border-slate-800 bg-[#1e293b]/50 backdrop-blur-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-        <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent cursor-pointer" onclick="window.location.href='/'">
+        <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent cursor-pointer"
+            onclick="window.location.href='/'">
             CryptoSystem
         </h1>
 
         <div class="flex items-center gap-4">
             <div id="guestMenu" class="flex items-center gap-4">
-                <a href="/login" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Entrar</a>
-                <a href="/register" class="text-sm font-medium bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg transition-all shadow-lg shadow-blue-500/20">Criar Conta</a>
+                <a href="/login"
+                   class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Entrar</a>
+                <a href="/register"
+                   class="text-sm font-medium bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg transition-all shadow-lg shadow-blue-500/20">Criar
+                    Conta</a>
             </div>
 
             <div id="userMenu" class="hidden flex items-center gap-6 border-l border-slate-700 pl-6">
                 <div id="adminLinkContainer"></div>
 
-                <a href="/wallet" class="text-sm font-medium text-slate-300 hover:text-blue-400 transition-colors flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                <a href="/wallet"
+                   class="text-sm font-medium text-slate-300 hover:text-blue-400 transition-colors flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
                     </svg>
                     Minha Carteira
                 </a>
@@ -38,15 +51,45 @@
                     <span class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Saldo Total</span>
                     <span id="userTotalBalance" class="text-sm font-mono text-emerald-400 font-bold">$ 0.00</span>
                 </div>
+                <div class="relative flex items-center mr-4">
+                    <button onclick="toggleNotificationMenu()"
+                            class="relative p-2 text-slate-400 hover:text-white transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                             stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span id="notif-count"
+                              class="hidden absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#1e293b]">0</span>
+                    </button>
+
+                    <div id="notif-dropdown"
+                         class="hidden absolute right-0 top-12 w-80 bg-[#1e293b] border border-slate-700 rounded-xl shadow-2xl z-[150] overflow-hidden">
+                        <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+                            <h4 class="font-bold text-sm">Notificações</h4>
+                            <button onclick="markAllAsRead()" class="text-[10px] text-blue-400 hover:underline">Limpar
+                                tudo
+                            </button>
+                        </div>
+                        <div id="notif-list" class="max-h-64 overflow-y-auto divide-y divide-slate-700/50">
+                            <p class="p-8 text-center text-xs text-slate-500">Nenhuma notificação nova.</p>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="flex items-center gap-3">
                     <div class="flex flex-col items-end">
-                        <span id="userAccountName" class="text-[10px] uppercase tracking-widest text-slate-200 font-bold">Investidor</span>
-                        <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">Sair</button>
+                        <span id="userAccountName"
+                              class="text-[10px] uppercase tracking-widest text-slate-200 font-bold">Investidor</span>
+                        <button onclick="logout()" class="text-xs text-red-400 hover:text-red-300 transition-colors">
+                            Sair
+                        </button>
                     </div>
                     <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center border-2 border-slate-700 shadow-xl">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none"
+                             viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                         </svg>
                     </div>
                 </div>
@@ -54,6 +97,8 @@
         </div>
     </div>
 </nav>
+
+<div id="toast-container" class="fixed top-20 right-5 z-[100] flex flex-col gap-3"></div>
 
 <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
     <div class="lg:col-span-2 space-y-8">
@@ -79,8 +124,10 @@
         </section>
 
         <section class="bg-[#1e293b] rounded-2xl p-6 border border-slate-700 shadow-xl relative">
-            <h2 class="text-lg font-semibold mb-6 font-bold tracking-tight text-slate-200">Desempenho do Bitcoin (24 horas)</h2>
-            <div id="chartError" class="hidden absolute inset-0 bg-[#1e293b]/90 flex flex-col items-center justify-center rounded-2xl z-10 p-6 text-center">
+            <h2 class="text-lg font-semibold mb-6 font-bold tracking-tight text-slate-200">Desempenho do Bitcoin (24
+                horas)</h2>
+            <div id="chartError"
+                 class="hidden absolute inset-0 bg-[#1e293b]/90 flex flex-col items-center justify-center rounded-2xl z-10 p-6 text-center">
                 <p class="text-red-400 text-sm mb-2 font-bold">Limite de consultas atingido (API)</p>
                 <p class="text-slate-400 text-xs">Tente atualizar a página em alguns instantes.</p>
             </div>
@@ -97,7 +144,8 @@
     </div>
 </main>
 
-<div id="tradeModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+<div id="tradeModal"
+     class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
     <div class="bg-[#1e293b] border border-slate-700 w-full max-w-md rounded-2xl p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
             <h3 class="text-xl font-bold flex items-center gap-2">
@@ -115,14 +163,17 @@
                            class="w-full bg-[#0f172a] border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-blue-500 font-mono text-white"
                            placeholder="0.00">
                 </div>
-                <p id="balanceWarning" class="text-[10px] text-slate-500 mt-2">O valor será deduzido do seu saldo USD.</p>
+                <p id="balanceWarning" class="text-[10px] text-slate-500 mt-2">O valor será deduzido do seu saldo
+                    USD.</p>
             </div>
 
             <div class="flex gap-3 mt-6">
-                <button onclick="closeModal()" class="flex-1 px-4 py-3 rounded-lg font-bold text-slate-400 hover:bg-slate-800 transition-all">
+                <button onclick="closeModal()"
+                        class="flex-1 px-4 py-3 rounded-lg font-bold text-slate-400 hover:bg-slate-800 transition-all">
                     Cancelar
                 </button>
-                <button id="btnConfirmTrade" onclick="confirmTrade()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all shadow-lg shadow-blue-500/20">
+                <button id="btnConfirmTrade" onclick="confirmTrade()"
+                        class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-all shadow-lg shadow-blue-500/20">
                     Confirmar Compra
                 </button>
             </div>
@@ -134,15 +185,79 @@
     const token = localStorage.getItem('token');
     let selectedCoinId = '';
 
-    // Função para decodificar o cargo do Token
+    // Função para decodificar o cargo do token
     function getRoleFromToken(token) {
         try {
             const base64Url = token.split('.')[1];
             const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
             const payload = JSON.parse(window.atob(base64));
             return payload.role;
-        } catch (e) { return null; }
+        } catch (e) {
+            return null;
+        }
     }
+
+    // Abrir/Fechar o menu do sino
+    function toggleNotificationMenu() {
+        const dropdown = document.getElementById('notif-dropdown');
+        dropdown.classList.toggle('hidden');
+    }
+
+    // Fechar o menu se clicar fora dele
+    window.addEventListener('click', (e) => {
+        const dropdown = document.getElementById('notif-dropdown');
+        if (!e.target.closest('#notif-dropdown') && !e.target.closest('button[onclick="toggleNotificationMenu()"]')) {
+            dropdown.classList.add('hidden');
+        }
+    });
+
+    async function fetchNotifications() {
+        try {
+            const res = await fetch('/api/notifications', {
+                headers: {'Authorization': `Bearer ${localStorage.getItem('token')}`}
+            });
+            const notifications = await res.json();
+
+            updateNotifUI(notifications);
+        } catch (err) {
+            console.error("Erro ao carregar notificações", err);
+        }
+    }
+
+    function updateNotifUI(notifications) {
+        const list = document.getElementById('notif-list');
+        const count = document.getElementById('notif-count');
+
+        if (notifications.length > 0) {
+            count.innerText = notifications.length;
+            count.classList.remove('hidden');
+
+            list.innerHTML = notifications.map(n => `
+            <div class="p-4 hover:bg-slate-800/50 transition-colors flex justify-between items-start gap-2">
+                <div class="flex-1">
+                    <p class="text-xs text-slate-200">${n.message}</p>
+                    <span class="text-[9px] text-slate-500">${new Date(n.createdAt).toLocaleString()}</span>
+                </div>
+                <button onclick="markRead(${n.id})" class="text-slate-600 hover:text-white text-lg">&times;</button>
+            </div>
+        `).join('');
+        } else {
+            count.classList.add('hidden');
+            list.innerHTML = '<p class="p-8 text-center text-xs text-slate-500">Tudo limpo por aqui!</p>';
+        }
+    }
+
+    async function markRead(id) {
+        await fetch(`/api/notifications/${id}/read`, {
+            method: 'PATCH',
+            headers: {'Authorization': `Bearer ${localStorage.getItem('token')}`}
+        });
+        fetchNotifications(); // Recarrega a lista
+    }
+
+    // Verifica a cada 20 segundos
+    setInterval(fetchNotifications, 20000);
+    fetchNotifications();
 
     async function fetchData() {
         if (token) {
@@ -175,7 +290,7 @@
     async function updateWalletBalance() {
         try {
             const walletRes = await fetch('/api/wallet/summary', {
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: {'Authorization': `Bearer ${token}`}
             });
             if (walletRes.ok) {
                 const walletData = await walletRes.json();
@@ -183,7 +298,9 @@
                 document.getElementById('userTotalBalance').innerText =
                     `$ ${total.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
             }
-        } catch (err) { console.error("Erro saldo:", err); }
+        } catch (err) {
+            console.error("Erro saldo:", err);
+        }
     }
 
     async function loadTopCoins() {
@@ -195,19 +312,23 @@
             } else if (coinRes.status === 429) {
                 document.getElementById('coinTableBody').innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-400">Limite da API atingido. Aguarde.</td></tr>';
             }
-        } catch (err) { console.error("Erro moedas:", err); }
+        } catch (err) {
+            console.error("Erro moedas:", err);
+        }
     }
 
     async function loadHistory() {
         try {
             const historyRes = await fetch('/api/wallet/history', {
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: {'Authorization': `Bearer ${token}`}
             });
             if (historyRes.ok) {
                 const history = await historyRes.json();
                 renderHistory(history);
             }
-        } catch (err) { console.error("Erro histórico:", err); }
+        } catch (err) {
+            console.error("Erro histórico:", err);
+        }
     }
 
     function renderCoins(coins) {
@@ -269,14 +390,16 @@
                 },
                 options: {
                     responsive: true,
-                    plugins: { legend: { display: false } },
+                    plugins: {legend: {display: false}},
                     scales: {
-                        x: { display: false },
-                        y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+                        x: {display: false},
+                        y: {grid: {color: '#334155'}, ticks: {color: '#94a3b8'}}
                     }
                 }
             });
-        } catch (e) { errorOverlay.classList.remove('hidden'); }
+        } catch (e) {
+            errorOverlay.classList.remove('hidden');
+        }
     }
 
     function tentarNegociar(coinId, symbol) {
