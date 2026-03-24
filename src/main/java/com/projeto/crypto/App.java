@@ -5,6 +5,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.projeto.crypto.api.controllers.*;
 import com.projeto.crypto.core.domain.Role;
 import com.projeto.crypto.core.usecase.services.*;
+import com.projeto.crypto.infrastructure.db.repository.NotificationRepository;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
@@ -40,6 +41,7 @@ public class App {
     private static TradeService tradeService;
     private static TradeController tradeController;
     private static AdminController adminController;
+    private static NotificationController notificationController;
 
     public static void main(String[] args) {
         try {
@@ -72,6 +74,7 @@ public class App {
     private static void registrarServicos() {
         UserRepository userRepository = new UserRepositoryImpl();
         WalletRepositoryImpl walletRepository = new WalletRepositoryImpl();
+        NotificationRepository notificationRepository = new NotificationRepository();
         jwtProvider = new JwtProvider();
         emailService = new EmailService();
         authService = new AuthService(userRepository, jwtProvider);
@@ -80,6 +83,7 @@ public class App {
         userController = new UserController(userService);
         geckoClient = new CoinGeckoClient();
         walletService = new WalletService(walletRepository);
+        notificationController = new NotificationController(notificationRepository);
 
         // AdminController inicializado com as dependências necessárias
         adminController = new AdminController(userService, walletService, geckoClient);
@@ -87,7 +91,7 @@ public class App {
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
 
-        walletController = new WalletController(walletService, geckoClient);
+        walletController = new WalletController(walletService, geckoClient, notificationRepository);
 
         var logProvider = new LogNotificationProvider();
         var emailProvider = new EmailNotificationProvider(emailService, userService);
@@ -169,6 +173,10 @@ public class App {
 
         app.post("/api/wallet/buy", tradeController::buy, Role.USER);
         app.post("/api/wallet/sell", tradeController::sell, Role.USER);
+
+        // --- NOTIFICAÇÕES ---
+        app.get("/api/notifications", notificationController::getMyNotifications, Role.USER);
+        app.patch("/api/notifications/{id}/read", notificationController::read, Role.USER);
 
         // --- ROTAS EXCLUSIVAS ADMIN ---
         app.get("/api/admin/stats/global", adminController::getGlobalSts, Role.ADMIN);
