@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -198,5 +199,85 @@ public class UserRepositoryImpl implements UserRepository {
                 rs.getBoolean("is_active"),    // Nova coluna Issue 4
                 rs.getString("verification_code") // Nova coluna Issue 4
         );
+    }
+
+    @Override
+    public void saveRecoveryCode(Integer userId, String code) {
+        String sql = "INSERT INTO auth_codes (user_id, code, expires_at) VALUES (?, ?, ?)";
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setString(2, code);
+            stmt.setTimestamp(3, Timestamp.valueOf(LocalDateTime.now().plusMinutes(15)));
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void updatePassword(String email, String hashedPassword) {
+        String sql = "UPDATE users SET password_hash = ? WHERE email = ?";
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, hashedPassword);
+            stmt.setString(2, email);
+
+            int rowsUpdated = stmt.executeUpdate();
+            if (rowsUpdated == 0) {
+                throw new RuntimeException("Usuário não encontrado para atualizar a senha.");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao atualizar senha no banco: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void markCodeAsUsed(String code, Integer userId) {
+
+        String sql = "UPDATE auth_codes SET used = TRUE WHERE code = ? AND user_id = ? AND used = FALSE";
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, code);
+            stmt.setInt(2, userId);
+
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao invalidar o código de autenticação: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public Optional<Integer> validateCode(String email, String code) {
+        String sql = """
+                    SELECT c.user_id 
+                    FROM auth_codes c 
+                    JOIN users u ON c.user_id = u.id 
+                    WHERE u.email = ? 
+                      AND c.code = ? 
+                      AND c.used = FALSE 
+                      AND c.expires_at > NOW() 
+                    LIMIT 1
+                """;
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, email);
+            stmt.setString(2, code);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(rs.getInt("user_id"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao validar código: " + e.getMessage(), e);
+        }
+        return Optional.empty();
     }
 }

@@ -6,6 +6,7 @@ import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 import com.projeto.crypto.infrastructure.external.EmailService;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
+import com.projeto.crypto.infrastructure.security.ValidationUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,9 @@ public class UserService {
     }
 
     public void execute(String username, String email, String password) {
+        ValidationUtils.validateUserName(username);
+        ValidationUtils.validateEmail(email);
+        ValidationUtils.validatePassword(password);
         if (userRepository.findByEmail(email).isPresent()) {
             throw new DomainException("Este e-mail já está cadastrado no sistema.");
         }
@@ -40,6 +44,8 @@ public class UserService {
     }
 
     public void activateUser(String email, String code) {
+        ValidationUtils.validateEmail(email);
+        ValidationUtils.validateAuthCode(code);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new DomainException("Usuário não encontrado."));
 
@@ -69,6 +75,8 @@ public class UserService {
     }
 
     public void setUserStatus(Integer userId, Integer adminId, boolean active) {
+        ValidationUtils.validateId(userId);
+        ValidationUtils.validateId(adminId);
         if (userId.equals(adminId)) {
             throw new IllegalArgumentException("Um administrador não pode desativar a própria conta!");
         }
