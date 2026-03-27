@@ -77,7 +77,7 @@ public class App {
         NotificationRepository notificationRepository = new NotificationRepository();
         jwtProvider = new JwtProvider();
         emailService = new EmailService();
-        authService = new AuthService(userRepository, jwtProvider);
+        authService = new AuthService(userRepository, jwtProvider, emailService);
         authController = new AuthController(authService);
         userService = new UserService(userRepository, emailService, walletRepository);
         userController = new UserController(userService);
@@ -161,6 +161,8 @@ public class App {
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
+        app.post("/api/auth/forgot-password", authController::forgotPassword, Role.ANYONE);
+        app.post("/api/auth/reset-password", authController::resetPassword, Role.ANYONE);
 
         // --- API MERCADO E CARTEIRA ---
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);

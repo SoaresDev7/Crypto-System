@@ -20,4 +20,12 @@ public interface UserRepository {
     List<User> findAllUsers();
 
     void updateUserStatus(Integer id, boolean active);
+
+    void saveRecoveryCode(Integer userId, String code);
+
+    void updatePassword(String email, String hashedPassword);
+
+    void markCodeAsUsed(String code, Integer userId);
+
+    Optional<Integer> validateCode(String email, String code);
 }

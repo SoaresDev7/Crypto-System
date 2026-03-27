@@ -6,6 +6,7 @@ import com.projeto.crypto.core.domain.OperationType;
 import com.projeto.crypto.core.domain.Transaction;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.security.ValidationUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,7 +26,8 @@ public class WalletService {
     // --- MÉTODOS DE COMPRA E VENDA ---
 
     public void buyCoin(Integer userId, String coinId, BigDecimal amountToBuy, CoinGeckoClient gecko) {
-        // 1. Obter preço da moeda com proteção de nulidade
+        ValidationUtils.validateAmount(amountToBuy);
+        ValidationUtils.validateCoinId(coinId);
         BigDecimal price = gecko.getCoinPrice(coinId, "usd");
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new RuntimeException("Preço da moeda indisponível no momento.");
@@ -36,9 +38,7 @@ public class WalletService {
         // 2. Verificar saldo USD (Baseado no seu Repository que retorna Optional)
         BigDecimal usdBalance = walletRepository.getBalance(userId, "usd").orElse(BigDecimal.ZERO);
 
-        if (usdBalance.compareTo(totalCost) < 0) {
-            throw new IllegalStateException("Saldo USD insuficiente! Custo: $" + totalCost);
-        }
+        ValidationUtils.validateBalance(usdBalance, totalCost);
 
         // 3. Deduzir USD (negativo) e Adicionar a Moeda (positivo)
         walletRepository.updateBalance(userId, "usd", totalCost.negate());
@@ -76,9 +76,9 @@ public class WalletService {
     // --- DEPÓSITO E SAQUE DIRETO ---
 
     public void deposit(Integer userId, String coinId, BigDecimal amount) {
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("O valor do depósito deve ser maior que zero!");
-        }
+        ValidationUtils.validateId(userId);
+        ValidationUtils.validateCoinId(coinId);
+        ValidationUtils.validateAmount(amount);
 
         String normalizedCoinId = coinId.toLowerCase();
         walletRepository.updateBalance(userId, normalizedCoinId, amount);
@@ -87,16 +87,14 @@ public class WalletService {
     }
 
     public void withdraw(Integer userId, String coinId, BigDecimal amount) {
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("O valor do saque deve ser maior que zero!");
-        }
+        ValidationUtils.validateId(userId);
+        ValidationUtils.validateCoinId(coinId);
+        ValidationUtils.validateAmount(amount);
 
         String normalizedCoinId = coinId.toLowerCase();
         BigDecimal currentBalance = walletRepository.getBalance(userId, normalizedCoinId).orElse(BigDecimal.ZERO);
 
-        if (currentBalance.compareTo(amount) < 0) {
-            throw new IllegalStateException("Saldo insuficiente de " + normalizedCoinId.toUpperCase() + "!");
-        }
+        ValidationUtils.validateBalance(currentBalance, amount);
 
         walletRepository.updateBalance(userId, normalizedCoinId, amount.negate());
         registrarTransacaoSimples(userId, normalizedCoinId, amount.negate(), OperationType.WITHDRAW);

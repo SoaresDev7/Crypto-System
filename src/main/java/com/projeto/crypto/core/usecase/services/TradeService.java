@@ -2,6 +2,7 @@ package com.projeto.crypto.core.usecase.services;
 
 import com.projeto.crypto.core.domain.User;
 import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.security.ValidationUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -37,7 +38,9 @@ public class TradeService {
     }
 
     public void sell(Integer userId, String coinId, BigDecimal amount, String baseCurrency) {
-        // 1. Chamamos o novo método do WalletService que centraliza a lógica de venda
+        ValidationUtils.validateId(userId);
+        ValidationUtils.validateCoinId(coinId);
+        ValidationUtils.validateAmount(amount);
         walletService.sellCoin(userId, coinId, amount, coinGeckoClient);
 
         // 2. Cálculo para a notificação
@@ -48,6 +51,9 @@ public class TradeService {
     }
 
     private void enviarNotificacao(Integer userId, String tipo, String coinId, BigDecimal amount, BigDecimal total) {
+        ValidationUtils.validateId(userId);
+        ValidationUtils.validateCoinId(coinId);
+        ValidationUtils.validateAmount(amount);
         try {
             User user = userService.findById(userId);
             if (user == null) return;
