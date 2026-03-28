@@ -1,7 +1,6 @@
-package com.projeto.crypto.infrastructure.db.repository;
+package com.projeto.crypto.infrastructure.db.jdbc;
 
-import com.projeto.crypto.core.domain.Notification;
-import com.projeto.crypto.infrastructure.db.DbConnection;
+import com.projeto.crypto.core.domain.entities.Notification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

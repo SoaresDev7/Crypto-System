@@ -1,6 +1,6 @@
 package com.projeto.crypto.api.dtos.response;
 
-import com.projeto.crypto.core.domain.User;
+import com.projeto.crypto.core.domain.entities.User;
 
 import java.math.BigDecimal;
 import java.util.Map;

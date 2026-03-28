@@ -1,6 +1,6 @@
 package com.projeto.crypto.api.controllers;
 
-import com.projeto.crypto.infrastructure.db.repository.NotificationRepository;
+import com.projeto.crypto.infrastructure.db.jdbc.NotificationRepository;
 import io.javalin.http.Context;
 
 public class NotificationController {

@@ -1,6 +1,6 @@
 package com.projeto.crypto.infrastructure.db.repository;
 
-import com.projeto.crypto.core.domain.User;
+import com.projeto.crypto.core.domain.entities.User;
 
 import java.util.List;
 import java.util.Optional;

@@ -1,11 +1,11 @@
 package com.projeto.crypto.core.usecase.services;
 
-import com.projeto.crypto.api.dtos.CoinBalance;
-import com.projeto.crypto.api.dtos.WalletSummary;
-import com.projeto.crypto.core.domain.OperationType;
-import com.projeto.crypto.core.domain.Transaction;
+import com.projeto.crypto.core.domain.entities.Transaction;
+import com.projeto.crypto.core.domain.enums.OperationType;
+import com.projeto.crypto.core.domain.valueObjects.CoinBalance;
+import com.projeto.crypto.core.domain.valueObjects.WalletSummary;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 import com.projeto.crypto.infrastructure.security.ValidationUtils;
 
 import java.math.BigDecimal;

@@ -1,8 +1,8 @@
-package com.projeto.crypto.infrastructure.db.repository;
+package com.projeto.crypto.infrastructure.db.jdbc;
 
-import com.projeto.crypto.core.domain.OperationType;
-import com.projeto.crypto.core.domain.Transaction;
-import com.projeto.crypto.infrastructure.db.DbConnection;
+import com.projeto.crypto.core.domain.entities.Transaction;
+import com.projeto.crypto.core.domain.enums.OperationType;
+import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
 
 import java.math.BigDecimal;
 import java.sql.*;

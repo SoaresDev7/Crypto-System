@@ -3,8 +3,8 @@ package com.projeto.crypto.infrastructure.security;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.projeto.crypto.core.domain.Role;
-import com.projeto.crypto.core.domain.User;
+import com.projeto.crypto.core.domain.entities.User;
+import com.projeto.crypto.core.domain.enums.Role;
 import io.github.cdimascio.dotenv.Dotenv;
 
 import java.util.Date;

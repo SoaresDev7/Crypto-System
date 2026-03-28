@@ -1,4 +1,4 @@
-package com.projeto.crypto.infrastructure.external;
+package com.projeto.crypto.infrastructure.external.clients;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

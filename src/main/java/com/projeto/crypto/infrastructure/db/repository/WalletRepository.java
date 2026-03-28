@@ -1,6 +1,6 @@
 package com.projeto.crypto.infrastructure.db.repository;
 
-import com.projeto.crypto.core.domain.Transaction;
+import com.projeto.crypto.core.domain.entities.Transaction;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

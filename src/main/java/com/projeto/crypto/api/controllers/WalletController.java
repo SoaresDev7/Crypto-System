@@ -1,10 +1,10 @@
 package com.projeto.crypto.api.controllers;
 
-import com.projeto.crypto.api.dtos.WalletSummary;
 import com.projeto.crypto.api.dtos.request.WalletOperationRequest;
+import com.projeto.crypto.core.domain.valueObjects.WalletSummary;
 import com.projeto.crypto.core.usecase.services.WalletService;
-import com.projeto.crypto.infrastructure.db.repository.NotificationRepository;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.db.jdbc.NotificationRepository;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 import io.javalin.http.Context;
 
 public class WalletController {

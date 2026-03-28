@@ -2,8 +2,8 @@ package com.projeto.crypto.core.usecase.services;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.projeto.crypto.api.dtos.CoinMarketDTO;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.api.dtos.response.CoinMarketDTO;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 
 import java.util.List;
 

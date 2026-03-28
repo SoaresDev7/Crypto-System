@@ -1,4 +1,4 @@
-package com.projeto.crypto.api.dtos;
+package com.projeto.crypto.core.domain.valueObjects;
 
 import java.math.BigDecimal;
 

@@ -1,5 +1,6 @@
-package com.projeto.crypto.core.domain;
+package com.projeto.crypto.core.domain.entities;
 
+import com.projeto.crypto.core.domain.enums.Role;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
 
 public class User {

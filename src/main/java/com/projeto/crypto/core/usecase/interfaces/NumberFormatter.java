@@ -1,4 +1,4 @@
-package com.projeto.crypto.core.usecase;
+package com.projeto.crypto.core.usecase.interfaces;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;

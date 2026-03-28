@@ -2,7 +2,7 @@ package com.projeto.crypto.api.controllers;
 
 import com.projeto.crypto.core.usecase.services.UserService;
 import com.projeto.crypto.core.usecase.services.WalletService;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 import io.javalin.http.Context;
 
 import java.util.Map;

@@ -1,7 +1,8 @@
 package com.projeto.crypto.core.usecase.services;
 
-import com.projeto.crypto.core.domain.User;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.core.domain.entities.User;
+import com.projeto.crypto.core.usecase.interfaces.NotificationProvider;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 import com.projeto.crypto.infrastructure.security.ValidationUtils;
 
 import java.math.BigDecimal;

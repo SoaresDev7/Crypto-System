@@ -1,4 +1,4 @@
-package com.projeto.crypto.api.dtos;
+package com.projeto.crypto.api.dtos.response;
 
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;

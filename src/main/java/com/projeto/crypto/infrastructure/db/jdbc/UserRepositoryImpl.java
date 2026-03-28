@@ -1,8 +1,8 @@
-package com.projeto.crypto.infrastructure.db.repository;
+package com.projeto.crypto.infrastructure.db.jdbc;
 
-import com.projeto.crypto.core.domain.Role;
-import com.projeto.crypto.core.domain.User;
-import com.projeto.crypto.infrastructure.db.DbConnection;
+import com.projeto.crypto.core.domain.entities.User;
+import com.projeto.crypto.core.domain.enums.Role;
+import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

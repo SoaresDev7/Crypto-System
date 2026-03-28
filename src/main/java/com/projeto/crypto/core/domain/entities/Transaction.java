@@ -1,6 +1,7 @@
-package com.projeto.crypto.core.domain;
+package com.projeto.crypto.core.domain.entities;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.projeto.crypto.core.domain.enums.OperationType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

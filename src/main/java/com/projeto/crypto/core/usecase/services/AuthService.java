@@ -1,8 +1,8 @@
 package com.projeto.crypto.core.usecase.services;
 
-import com.projeto.crypto.core.domain.User;
+import com.projeto.crypto.core.domain.entities.User;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
-import com.projeto.crypto.infrastructure.external.EmailService;
+import com.projeto.crypto.infrastructure.external.notifications.EmailService;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
 import com.projeto.crypto.infrastructure.security.ValidationUtils;

@@ -1,4 +1,4 @@
-package com.projeto.crypto.infrastructure.external;
+package com.projeto.crypto.infrastructure.external.notifications;
 
 import io.github.cdimascio.dotenv.Dotenv;
 import jakarta.mail.*;

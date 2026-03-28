@@ -1,7 +1,7 @@
-package com.projeto.crypto.infrastructure.external;
+package com.projeto.crypto.core.usecase.interfaces;
 
-import com.projeto.crypto.core.usecase.services.NotificationProvider;
 import com.projeto.crypto.core.usecase.services.UserService;
+import com.projeto.crypto.infrastructure.external.notifications.EmailService;
 
 public class EmailNotificationProvider implements NotificationProvider {
 

@@ -1,6 +1,6 @@
-package com.projeto.crypto.infrastructure.external;
+package com.projeto.crypto.infrastructure.external.notifications;
 
-import com.projeto.crypto.core.usecase.services.NotificationProvider;
+import com.projeto.crypto.core.usecase.interfaces.NotificationProvider;
 
 import java.util.List;
 

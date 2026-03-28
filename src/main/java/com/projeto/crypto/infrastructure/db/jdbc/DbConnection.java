@@ -1,4 +1,4 @@
-package com.projeto.crypto.infrastructure.db;
+package com.projeto.crypto.infrastructure.db.jdbc;
 
 import io.github.cdimascio.dotenv.Dotenv;
 

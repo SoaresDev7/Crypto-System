@@ -1,6 +1,5 @@
-package com.projeto.crypto.infrastructure.external;
+package com.projeto.crypto.core.usecase.interfaces;
 
-import com.projeto.crypto.core.usecase.services.NotificationProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

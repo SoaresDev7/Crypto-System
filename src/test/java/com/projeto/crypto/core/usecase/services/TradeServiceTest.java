@@ -1,8 +1,9 @@
 package com.projeto.crypto.core.usecase.services;
 
 import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
-import com.projeto.crypto.infrastructure.external.NotificationManager;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.external.notifications.NotificationManager;
+import io.javalin.http.BadRequestResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,7 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class TradeServiceTest {
@@ -91,7 +93,7 @@ class TradeServiceTest {
         when(geckoClientMock.getCoinPrice("bitcoin", "usd")).thenReturn(new BigDecimal("50000"));
         when(walletRepositoryMock.getBalance(userId, "usd")).thenReturn(Optional.of(new BigDecimal("10")));
 
-        assertThrows(IllegalStateException.class, () ->
+        assertThrows(BadRequestResponse.class, () ->
                 tradeService.buy(userId, "bitcoin", new BigDecimal("1"), "usd")
         );
     }

@@ -1,10 +1,10 @@
 package com.projeto.crypto.core.usecase.services;
 
-import com.projeto.crypto.core.domain.User;
+import com.projeto.crypto.core.domain.entities.User;
 import com.projeto.crypto.core.exceptions.DomainException;
 import com.projeto.crypto.infrastructure.db.repository.UserRepository;
 import com.projeto.crypto.infrastructure.db.repository.WalletRepository;
-import com.projeto.crypto.infrastructure.external.EmailService;
+import com.projeto.crypto.infrastructure.external.notifications.EmailService;
 import com.projeto.crypto.infrastructure.security.PasswordHasher;
 import com.projeto.crypto.infrastructure.security.ValidationUtils;
 

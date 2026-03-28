@@ -1,4 +1,4 @@
-package com.projeto.crypto.core.domain;
+package com.projeto.crypto.core.domain.enums;
 
 public enum TransactionType {
     DEPOSIT,
