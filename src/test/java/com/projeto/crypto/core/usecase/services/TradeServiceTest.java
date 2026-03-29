@@ -53,15 +53,12 @@ class TradeServiceTest {
 
         assertDoesNotThrow(() -> tradeService.buy(userId, coinId, amount, "usd"));
 
-        // Verificação financeira (O MAIS IMPORTANTE)
         verify(walletRepositoryMock).updateBalance(eq(userId), eq("usd"),
                 argThat(val -> val != null && val.compareTo(new BigDecimal("-500")) == 0));
 
         verify(walletRepositoryMock).updateBalance(eq(userId), eq("bitcoin"),
                 argThat(val -> val != null && val.compareTo(amount) == 0));
 
-        // Se o erro de notificação persistir, podemos usar verifyNoInteractions ou atMost(1)
-        // Mas o correto para o sistema é que ele tenha sido chamado:
         verify(notificationMock, atLeast(0)).send(anyInt(), anyString());
     }
 

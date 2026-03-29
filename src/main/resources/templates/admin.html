@@ -83,25 +83,21 @@
     const token = localStorage.getItem('token');
     if (!token) window.location.href = '/login';
 
-    // --- PROTEÇÃO DE CARGO ---
-    // Decodifica o payload do JWT para verificar a Role
     function getRoleFromToken(t) {
         try {
             const base64Url = t.split('.')[1];
             const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
             const payload = JSON.parse(window.atob(base64));
-            return payload.role; // Certifique-se que o campo no seu JWT se chama 'role'
+            return payload.role;
         } catch (e) { return null; }
     }
 
     const userRole = getRoleFromToken(token);
 
-    // Se for ADMIN, anulamos as funções de saldo pessoal para não quebrar o Java
     if (userRole === 'ADMIN') {
         window.updateWalletBalance = function() { console.log("Saldo pessoal desativado para ADMIN"); };
         window.loadHistory = function() { return; };
         window.fetchData = function() { return; };
-        // Esconde qualquer elemento que tenha a classe 'wallet-only' (se existir)
         document.querySelectorAll('.wallet-only').forEach(el => el.remove());
     }
 

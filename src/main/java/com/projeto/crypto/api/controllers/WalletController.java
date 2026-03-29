@@ -28,7 +28,6 @@ public class WalletController {
         Integer userId = ctx.attribute("userId");
         WalletOperationRequest request = ctx.bodyAsClass(WalletOperationRequest.class);
 
-        // Mantendo currencyCode() conforme o seu record original
         walletService.deposit(userId, request.currencyCode(), request.amount());
         notificationRepository.create(userId, "Depósito de $" + request.amount() + " confirmado com sucesso!");
         ctx.status(201).json("Depósito realizado com sucesso");
@@ -38,7 +37,6 @@ public class WalletController {
         Integer userId = ctx.attribute("userId");
         WalletOperationRequest request = ctx.bodyAsClass(WalletOperationRequest.class);
 
-        // Mantendo currencyCode() conforme o seu record original
         walletService.withdraw(userId, request.currencyCode(), request.amount());
         notificationRepository.create(userId, "Saque de $" + request.amount() + " confirmado com sucesso!");
         ctx.status(200).json("Saque realizado com sucesso");

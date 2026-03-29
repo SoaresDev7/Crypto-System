@@ -23,7 +23,6 @@ public class WalletService {
         this.walletRepository = walletRepository;
     }
 
-    // --- MÉTODOS DE COMPRA E VENDA ---
 
     public void buyCoin(Integer userId, String coinId, BigDecimal amountToBuy, CoinGeckoClient gecko) {
         ValidationUtils.validateAmount(amountToBuy);
@@ -35,16 +34,13 @@ public class WalletService {
 
         BigDecimal totalCost = amountToBuy.multiply(price);
 
-        // 2. Verificar saldo USD (Baseado no seu Repository que retorna Optional)
         BigDecimal usdBalance = walletRepository.getBalance(userId, "usd").orElse(BigDecimal.ZERO);
 
         ValidationUtils.validateBalance(usdBalance, totalCost);
 
-        // 3. Deduzir USD (negativo) e Adicionar a Moeda (positivo)
         walletRepository.updateBalance(userId, "usd", totalCost.negate());
         walletRepository.updateBalance(userId, coinId.toLowerCase(), amountToBuy);
 
-        // 4. Registrar Transação de Compra
         Transaction transaction = new Transaction(null, userId, coinId.toLowerCase(), amountToBuy, OperationType.BUY_ASSET, LocalDateTime.now());
         walletRepository.saveTransaction(transaction);
     }
@@ -52,28 +48,22 @@ public class WalletService {
     public void sellCoin(Integer userId, String coinId, BigDecimal amountToSell, CoinGeckoClient gecko) {
         String normalizedCoin = coinId.toLowerCase();
 
-        // 1. Verificar se o usuário tem a moeda
         BigDecimal coinBalance = walletRepository.getBalance(userId, normalizedCoin).orElse(BigDecimal.ZERO);
         if (coinBalance.compareTo(amountToSell) < 0) {
             throw new IllegalStateException("Saldo insuficiente de " + coinId.toUpperCase());
         }
 
-        // 2. Obter preço e calcular ganho
         BigDecimal price = gecko.getCoinPrice(normalizedCoin, "usd");
         if (price == null) throw new RuntimeException("Preço indisponível.");
 
         BigDecimal totalReceive = amountToSell.multiply(price);
 
-        // 3. Remover Moeda (negativo) e Adicionar USD (positivo)
         walletRepository.updateBalance(userId, normalizedCoin, amountToSell.negate());
         walletRepository.updateBalance(userId, "usd", totalReceive);
 
-        // 4. Registrar Transação de Venda
         Transaction transaction = new Transaction(null, userId, normalizedCoin, amountToSell.negate(), OperationType.SELL_ASSET, LocalDateTime.now());
         walletRepository.saveTransaction(transaction);
     }
-
-    // --- DEPÓSITO E SAQUE DIRETO ---
 
     public void deposit(Integer userId, String coinId, BigDecimal amount) {
         ValidationUtils.validateId(userId);
@@ -99,8 +89,6 @@ public class WalletService {
         walletRepository.updateBalance(userId, normalizedCoinId, amount.negate());
         registrarTransacaoSimples(userId, normalizedCoinId, amount.negate(), OperationType.WITHDRAW);
     }
-
-    // --- CONSULTAS ---
 
     public List<Transaction> getUserHistory(Integer userId) {
         List<Transaction> history = walletRepository.getHistory(userId);

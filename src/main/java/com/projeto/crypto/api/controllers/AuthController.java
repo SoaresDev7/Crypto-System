@@ -19,13 +19,10 @@ public class AuthController {
 
     public void login(Context ctx) {
 
-        // 1. Pega os dados do corpo da requisição (JSON)
         LoginRequest loginRequest = ctx.bodyAsClass(LoginRequest.class);
 
-        // 2. Chama o serviço que faz tudo de uma vez (Autentica, gera token e busca nome)
         Map<String, String> authResponse = authService.authenticate(loginRequest.email(), loginRequest.password());
 
-        // 3. Envia o Map (contendo "token" e "username") direto para o frontend
         ctx.json(authResponse);
     }
 

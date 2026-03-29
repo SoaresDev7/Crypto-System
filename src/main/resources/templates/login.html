@@ -101,7 +101,6 @@
 </div>
 
 <script>
-    // --- LÓGICA DE LOGIN (EXISTENTE) ---
     function getRoleFromToken(token) {
         try {
             const base64Url = token.split('.')[1];
@@ -139,7 +138,6 @@
         }
     });
 
-    // --- LÓGICA DE RECUPERAÇÃO DE SENHA ---
 
     function openForgotModal() {
         document.getElementById('forgotModal').classList.remove('hidden');
@@ -186,7 +184,6 @@
                 closeModals();
             } else {
                 const errorData = await response.json();
-                // AQUI APARECE A BLINDAGEM DO BACKEND (Senha fraca, etc)
                 alert(errorData.title || "Erro: Código inválido ou expirado.");
             }
         } catch (error) {

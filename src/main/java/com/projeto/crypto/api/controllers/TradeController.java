@@ -15,7 +15,6 @@ public class TradeController {
     }
 
     public void buy(Context ctx) {
-        // Proteção contra userId nulo (sessão expirada)
         Integer userId = ctx.attribute("userId");
         if (userId == null) {
             ctx.status(401).result("Usuário não autenticado");
@@ -26,7 +25,6 @@ public class TradeController {
         String coinId = (String) body.get("coinId");
         BigDecimal amount = new BigDecimal(body.get("amount").toString());
 
-        // Se baseCurrency for nulo, define "usd" como padrão para evitar NPE no Service
         String baseCurrency = Optional.ofNullable((String) body.get("baseCurrency")).orElse("usd");
 
         tradeService.buy(userId, coinId, amount, baseCurrency);

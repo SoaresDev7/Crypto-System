@@ -15,9 +15,7 @@ public class TradeService {
     private final UserService userService;
     private final NotificationProvider notificationProvider;
 
-    // A taxa agora pode ser aplicada se você desejar, mas os métodos do WalletService
-    // que criamos focam na troca direta. Se quiser cobrar taxa, o cálculo permanece aqui.
-    private static final BigDecimal TRANSACTION_RATE = new BigDecimal("0.02");
+
 
     public TradeService(WalletService walletService, CoinGeckoClient coinGeckoClient, NotificationProvider notificationProvider, UserService userService) {
         this.walletService = walletService;
@@ -27,11 +25,9 @@ public class TradeService {
     }
 
     public void buy(Integer userId, String coinId, BigDecimal amount, String baseCurrency) {
-        // 1. Chamamos o novo método do WalletService que centraliza a lógica de compra
-        // Ele já verifica saldo USD, busca preço no cache e atualiza ambos os saldos.
+
         walletService.buyCoin(userId, coinId, amount, coinGeckoClient);
 
-        // 2. Cálculo apenas para a notificação (para mostrar o total gasto no e-mail)
         BigDecimal price = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
         BigDecimal totalCost = price.multiply(amount);
 
@@ -44,7 +40,6 @@ public class TradeService {
         ValidationUtils.validateAmount(amount);
         walletService.sellCoin(userId, coinId, amount, coinGeckoClient);
 
-        // 2. Cálculo para a notificação
         BigDecimal price = coinGeckoClient.getCoinPrice(coinId, baseCurrency);
         BigDecimal totalReceived = price.multiply(amount);
 
@@ -59,7 +54,6 @@ public class TradeService {
             User user = userService.findById(userId);
             if (user == null) return;
 
-            // Formatação segura
             String totalFormatado = total.setScale(2, RoundingMode.HALF_UP).toString();
             String quantidadeFormatada = amount.stripTrailingZeros().toPlainString();
 

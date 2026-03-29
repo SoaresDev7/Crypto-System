@@ -164,17 +164,14 @@
             document.getElementById('userAccountName').innerText = userRole === 'ADMIN' ? 'ADMINISTRADOR' : (savedName || "Investidor");
 
             if (userRole === 'ADMIN') {
-                // Remove funções de usuário da tela
                 document.querySelectorAll('.user-only').forEach(el => el.classList.add('hidden'));
 
-                // Adiciona botão do Painel
                 document.getElementById('adminLinkContainer').innerHTML = `
                     <a href="/admin" class="text-xs font-bold bg-purple-600/20 text-purple-400 px-3 py-1.5 rounded-lg border border-purple-500/30 hover:bg-purple-600 hover:text-white transition-all">
                         Painel ADM
                     </a>
                 `;
             } else {
-                // Apenas usuários comuns chamam estas APIs
                 updateWalletBalance();
                 loadHistory();
                 fetchNotifications();

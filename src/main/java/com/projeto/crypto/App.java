@@ -89,7 +89,6 @@ public class App {
         walletService = new WalletService(walletRepository);
         notificationController = new NotificationController(notificationRepository);
 
-        // AdminController inicializado com as dependências necessárias
         adminController = new AdminController(userService, walletService, geckoClient);
 
         coinService = new CoinService(geckoClient);
@@ -119,7 +118,6 @@ public class App {
     }
 
     private static void configurarRotas(Javalin app) {
-        // Interceptor de segurança (Middleware)
         app.beforeMatched(ctx -> {
             var permittedRoles = ctx.routeRoles();
 
@@ -149,7 +147,6 @@ public class App {
             }
         });
 
-        // --- PÁGINAS ---
         app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
@@ -157,18 +154,15 @@ public class App {
         app.get("/wallet", ctx -> ctx.render("wallet.html"), Role.USER);
         app.get("/verify", ctx -> ctx.render("verify.html"), Role.ANYONE);
 
-        // Nova Rota: Página de Administração
         app.get("/admin", ctx -> ctx.render("admin.html"), Role.ADMIN);
-        app.get("/admin/user-details", ctx -> ctx.render("user-details.html"), Role.ADMIN); // <-- ADICIONE ESTA
+        app.get("/admin/user-details", ctx -> ctx.render("user-details.html"), Role.ADMIN);
 
-        // --- API AUTH ---
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
         app.post("/api/auth/forgot-password", authController::forgotPassword, Role.ANYONE);
         app.post("/api/auth/reset-password", authController::resetPassword, Role.ANYONE);
 
-        // --- API MERCADO E CARTEIRA ---
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
@@ -180,11 +174,9 @@ public class App {
         app.post("/api/wallet/buy", tradeController::buy, Role.USER);
         app.post("/api/wallet/sell", tradeController::sell, Role.USER);
 
-        // --- NOTIFICAÇÕES ---
         app.get("/api/notifications", notificationController::getMyNotifications, Role.USER);
         app.patch("/api/notifications/{id}/read", notificationController::read, Role.USER);
 
-        // --- ROTAS EXCLUSIVAS ADMIN ---
         app.get("/api/admin/stats/global", adminController::getGlobalSts, Role.ADMIN);
         app.get("/api/admin/users", adminController::listUsers, Role.ADMIN);
         app.get("/api/admin/users/{id}", adminController::getUserDetails, Role.ADMIN);

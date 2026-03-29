@@ -20,7 +20,7 @@ public class CoinService {
     public List<CoinMarketDTO> getTopCoins() {
         try {
             String json = client.fetchMarketData();
-            return mapper.readValue(json, new TypeReference<List<CoinMarketDTO>>() {
+            return mapper.readValue(json, new TypeReference<>() {
             });
         } catch (Exception e) {
             throw new RuntimeException("Erro no processamento dos dados do mercado de cripto", e);

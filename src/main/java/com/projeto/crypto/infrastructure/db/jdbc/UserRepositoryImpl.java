@@ -26,7 +26,7 @@ public class UserRepositoryImpl implements UserRepository {
 
             stmt.setString(1, user.getUsername());
             stmt.setString(2, user.getEmail());
-            stmt.setString(3, user.getPassword()); // passwordHash
+            stmt.setString(3, user.getPassword());
             stmt.setString(4, user.getRole().name());
             stmt.setBoolean(5, user.isActive());
             stmt.setString(6, user.getVerificationCode());
@@ -37,11 +37,9 @@ public class UserRepositoryImpl implements UserRepository {
                 throw new SQLException("Falha ao criar usuário, nenhuma linha afetada.");
             }
 
-            // Recupera o ID gerado pelo Postgres
             try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     Long id = generatedKeys.getLong(1);
-                    // Retorna um novo objeto User usando o construtor completo com o ID
                     return new User(id, user.getUsername(), user.getEmail(), user.getPassword(),
                             user.getRole(), user.isActive(), user.getVerificationCode());
                 } else {

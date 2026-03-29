@@ -60,7 +60,6 @@
 </main>
 
 <script>
-    // Mantendo os bloqueios de segurança
     window.fetchData = function() {};
     window.updateWalletBalance = function() {};
     window.loadHistory = function() {};
@@ -80,9 +79,8 @@
             console.log("Dados Reais do Console:", data);
 
             const user = data.user || {};
-            const wallets = data.wallets || {}; // Isso é um objeto {bitcoin: 3, usd: 100}
+            const wallets = data.wallets || {};
 
-            // Preencher User
             document.getElementById('detUsername').innerText = user.username || "---";
             document.getElementById('detEmail').innerText = user.email || "---";
             document.getElementById('detId').innerText = `ID: ${user.id}`;
@@ -93,24 +91,21 @@
                 <span class="${isAtivo ? 'text-emerald-400' : 'text-red-400'}">${isAtivo ? 'CONTA ATIVA' : 'CONTA INATIVA'}</span>
             `;
 
-            // Lógica do Botão
             const btn = document.getElementById('btnToggleStatus');
             btn.classList.remove('hidden');
             btn.innerText = isAtivo ? 'BANIR USUÁRIO' : 'ATIVAR USUÁRIO';
             btn.className = isAtivo ? 'mt-3 w-full py-1.5 rounded text-[10px] font-bold border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all' : 'mt-3 w-full py-1.5 rounded text-[10px] font-bold border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all';
             btn.onclick = () => toggleStatus(user.id, isAtivo);
 
-            // --- AJUSTE DA TABELA PARA O FORMATO MAPA {moeda: valor} ---
             const tbody = document.getElementById('detWalletsBody');
 
-            // Transformamos as chaves do objeto em uma lista para iterar
             const moedasDisponiveis = Object.keys(wallets);
 
             if (moedasDisponiveis.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="2" class="p-10 text-center text-slate-500 italic">Nenhum saldo encontrado.</td></tr>';
             } else {
                 tbody.innerHTML = moedasDisponiveis.map(moedaNome => {
-                    const quantidade = wallets[moedaNome]; // Pega o valor (ex: 3) usando a chave (ex: 'bitcoin')
+                    const quantidade = wallets[moedaNome];
 
                     return `
                     <tr class="hover:bg-slate-800/20 transition-colors">

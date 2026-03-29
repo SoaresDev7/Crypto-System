@@ -10,7 +10,6 @@ public class ValidationUtils {
     private static final String PWD_REGEX = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$";
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@(.+)$");
 
-    // --- SEGURANÇA E AUTH ---
 
     public static void validatePassword(String password) {
         if (password == null || !password.matches(PWD_REGEX)) {
@@ -33,13 +32,10 @@ public class ValidationUtils {
         }
     }
 
-    // --- USUÁRIO E ADMIN ---
-
     public static void validateUserName(String name) {
         if (name == null || name.trim().length() < 3 || name.length() > 100) {
             throw new BadRequestResponse("O nome deve ter entre 3 e 100 caracteres.");
         }
-        // Proteção simples contra scripts (XSS)
         if (name.contains("<") || name.contains(">")) {
             throw new BadRequestResponse("O nome contém caracteres inválidos.");
         }
@@ -51,17 +47,13 @@ public class ValidationUtils {
         }
     }
 
-    // --- FINANCEIRO (WALLET E TRADES) ---
-
     public static void validateAmount(BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestResponse("O valor da operação deve ser maior que zero.");
         }
-        // Impedir números astronômicos que quebrem a lógica (Ex: 1 Trilhão)
         if (amount.compareTo(new BigDecimal("1000000000000")) > 0) {
             throw new BadRequestResponse("Valor excede o limite permitido por transação.");
         }
-        // Validar precisão (Cripto costuma usar 8 casas)
         if (amount.scale() > 8) {
             throw new BadRequestResponse("O valor não pode ter mais de 8 casas decimais.");
         }

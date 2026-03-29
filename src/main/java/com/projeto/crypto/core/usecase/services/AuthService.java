@@ -25,12 +25,10 @@ public class AuthService {
         this.emailService = emailService;
     }
 
-    // Alterado para retornar um Map com Token e Nome
     public Map<String, String> authenticate(String email, String password) {
         var user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuário ou senha estão incorretos!"));
 
-        // NOVA VALIDAÇÃO: Bloqueia o login se a conta não estiver ativa
         if (!user.isActive()) {
             throw new RuntimeException("Esta conta ainda não foi ativada.");
         }
@@ -41,7 +39,6 @@ public class AuthService {
 
         String token = jwtProvider.generateToken(user);
 
-        // Mantemos o retorno exatamente como estava para não quebrar o Controller ou o Frontend
         return Map.of(
                 "token", token,
                 "username", user.getUsername()
@@ -62,7 +59,7 @@ public class AuthService {
     }
 
     public void sendRecoveryCode(String email) {
-        ValidationUtils.validateEmail(email); // Blindagem contra email inválido
+        ValidationUtils.validateEmail(email);
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundResponse("E-mail não encontrado."));

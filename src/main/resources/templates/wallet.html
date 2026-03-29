@@ -107,11 +107,10 @@
     const token = localStorage.getItem('token');
     if (!token) window.location.href = '/login';
 
-    let currentOpMode = ''; // 'DEPOSIT' ou 'WITHDRAW'
+    let currentOpMode = '';
     let selectedCoin = '';
-    let currentTradeMode = ''; // 'BUY' ou 'SELL'
+    let currentTradeMode = '';
 
-    // Função para decodificar o cargo do Token
     function getRoleFromToken(token) {
         try {
             const base64Url = token.split('.')[1];
@@ -130,7 +129,6 @@
 
     async function loadWallet() {
         try {
-            // Verificação de Admin para mostrar botão do Painel
             const role = getRoleFromToken(token);
             if (role === 'ADMIN') {
                 document.getElementById('adminLinkContainer').innerHTML = `
@@ -150,7 +148,6 @@
 
             const tbody = document.getElementById('walletTableBody');
 
-            // Filtro: Esconde zerados, exceto USD
             const items = (data.assets || []).filter(item => {
                 const amount = Number(item.amount);
                 return amount > 0 || item.coinId.toLowerCase() === 'usd';
@@ -179,7 +176,6 @@
         } catch (err) { console.error(err); }
     }
 
-    // --- LOGICA DE DEPÓSITO E SAQUE ---
     function openWalletOpModal(mode) {
         currentOpMode = mode;
         document.getElementById('opModalTitle').innerText = mode === 'DEPOSIT' ? 'Depositar USD' : 'Sacar USD';
@@ -211,7 +207,6 @@
         } catch (err) { alert("Erro de conexão"); }
     }
 
-    // --- LOGICA DE COMPRA E VENDA ---
     function openTradeModal(coinId, mode) {
         selectedCoin = coinId;
         currentTradeMode = mode;
