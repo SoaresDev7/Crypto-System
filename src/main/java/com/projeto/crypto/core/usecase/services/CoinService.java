@@ -2,8 +2,8 @@ package com.projeto.crypto.core.usecase.services;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.projeto.crypto.api.dtos.CoinMarketDTO;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.api.dtos.response.CoinMarketDTO;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class CoinService {
     public List<CoinMarketDTO> getTopCoins() {
         try {
             String json = client.fetchMarketData();
-            return mapper.readValue(json, new TypeReference<List<CoinMarketDTO>>() {
+            return mapper.readValue(json, new TypeReference<>() {
             });
         } catch (Exception e) {
             throw new RuntimeException("Erro no processamento dos dados do mercado de cripto", e);

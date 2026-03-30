@@ -66,8 +66,6 @@
             });
 
             if (response.ok) {
-                // --- MUDANÇA IMPORTANTE AQUI ---
-                // Salvamos o email no localStorage para a página de verificação saber quem validar
                 localStorage.setItem('verifyEmail', data.email);
 
                 alert('Conta criada com sucesso! Por favor, insira o código de verificação enviado para o seu e-mail.');

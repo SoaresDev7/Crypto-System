@@ -3,11 +3,17 @@ package com.projeto.crypto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.projeto.crypto.api.controllers.*;
-import com.projeto.crypto.core.domain.Role;
+import com.projeto.crypto.core.domain.enums.Role;
+import com.projeto.crypto.core.usecase.interfaces.EmailNotificationProvider;
+import com.projeto.crypto.core.usecase.interfaces.LogNotificationProvider;
 import com.projeto.crypto.core.usecase.services.*;
-import com.projeto.crypto.infrastructure.db.repository.UserRepositoryImpl;
-import com.projeto.crypto.infrastructure.db.repository.WalletRepositoryImpl;
-import com.projeto.crypto.infrastructure.external.*;
+import com.projeto.crypto.infrastructure.db.jdbc.NotificationRepository;
+import com.projeto.crypto.infrastructure.db.jdbc.UserRepositoryImpl;
+import com.projeto.crypto.infrastructure.db.jdbc.WalletRepositoryImpl;
+import com.projeto.crypto.infrastructure.db.repository.UserRepository;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.external.notifications.EmailService;
+import com.projeto.crypto.infrastructure.external.notifications.NotificationManager;
 import com.projeto.crypto.infrastructure.security.JwtProvider;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.javalin.Javalin;
@@ -38,6 +44,8 @@ public class App {
     private static WalletService walletService;
     private static TradeService tradeService;
     private static TradeController tradeController;
+    private static AdminController adminController;
+    private static NotificationController notificationController;
 
     public static void main(String[] args) {
         try {
@@ -68,32 +76,30 @@ public class App {
     }
 
     private static void registrarServicos() {
-        var userRepository = new UserRepositoryImpl();
+        UserRepository userRepository = new UserRepositoryImpl();
+        WalletRepositoryImpl walletRepository = new WalletRepositoryImpl();
+        NotificationRepository notificationRepository = new NotificationRepository();
         jwtProvider = new JwtProvider();
         emailService = new EmailService();
-        authService = new AuthService(userRepository, jwtProvider);
+        authService = new AuthService(userRepository, jwtProvider, emailService);
         authController = new AuthController(authService);
-        userService = new UserService(userRepository, emailService);
+        userService = new UserService(userRepository, emailService, walletRepository);
         userController = new UserController(userService);
-
-        // Inicializa o GeckoClient (que agora possui o CACHE interno)
         geckoClient = new CoinGeckoClient();
+        walletService = new WalletService(walletRepository);
+        notificationController = new NotificationController(notificationRepository);
+
+        adminController = new AdminController(userService, walletService, geckoClient);
+
         coinService = new CoinService(geckoClient);
         marketController = new MarketController(coinService, geckoClient);
 
-        var walletRepository = new WalletRepositoryImpl();
-
-        // WalletService agora recebe as atualizações que fizemos
-        walletService = new WalletService(walletRepository);
-
-        // Passamos o geckoClient para o WalletController para o resumo usar o cache
-        walletController = new WalletController(walletService, geckoClient);
+        walletController = new WalletController(walletService, geckoClient, notificationRepository);
 
         var logProvider = new LogNotificationProvider();
         var emailProvider = new EmailNotificationProvider(emailService, userService);
         var notificationManager = new NotificationManager(List.of(logProvider, emailProvider));
 
-        // TradeService centraliza as operações de compra/venda
         tradeService = new TradeService(walletService, geckoClient, notificationManager, userService);
         tradeController = new TradeController(tradeService);
     }
@@ -103,13 +109,10 @@ public class App {
         mapper.registerModule(new JavaTimeModule());
 
         return Javalin.create(config -> {
-            // Correção aqui: Usando o método correto para definir o mapper do Jackson
             config.jsonMapper(new JavalinJackson());
-
             config.requestLogger.http((ctx, ms) -> {
                 logger.info("HTTP {} {} - {}ms", ctx.method(), ctx.path(), ms);
             });
-
             config.fileRenderer(new JavalinThymeleaf(configurarThymeleaf()));
         }).start(PORTA_PADRAO);
     }
@@ -144,7 +147,6 @@ public class App {
             }
         });
 
-        // PÁGINAS
         app.get("/", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/dashboard", ctx -> ctx.render("dashboard.html"), Role.ANYONE);
         app.get("/login", ctx -> ctx.render("login.html"), Role.ANYONE);
@@ -152,12 +154,15 @@ public class App {
         app.get("/wallet", ctx -> ctx.render("wallet.html"), Role.USER);
         app.get("/verify", ctx -> ctx.render("verify.html"), Role.ANYONE);
 
-        // API AUTH
+        app.get("/admin", ctx -> ctx.render("admin.html"), Role.ADMIN);
+        app.get("/admin/user-details", ctx -> ctx.render("user-details.html"), Role.ADMIN);
+
         app.post("/login", authController::login, Role.ANYONE);
         app.post("/register", userController::register, Role.ANYONE);
         app.post("/api/users/verify", userController::verifyEmail, Role.ANYONE);
+        app.post("/api/auth/forgot-password", authController::forgotPassword, Role.ANYONE);
+        app.post("/api/auth/reset-password", authController::resetPassword, Role.ANYONE);
 
-        // API MERCADO E CARTEIRA
         app.get("/api/market/top", marketController::getTopCoins, Role.ANYONE);
         app.get("/api/market/{id}/history", marketController::getHistory, Role.ANYONE);
         app.get("/api/wallet/history", walletController::getHistory, Role.USER);
@@ -166,9 +171,16 @@ public class App {
         app.post("/api/wallet/deposit", walletController::deposit, Role.USER);
         app.post("/api/wallet/withdraw", walletController::withdraw, Role.USER);
 
-        // ROTAS DE NEGOCIAÇÃO (Ajustadas para bater com o Frontend)
         app.post("/api/wallet/buy", tradeController::buy, Role.USER);
         app.post("/api/wallet/sell", tradeController::sell, Role.USER);
+
+        app.get("/api/notifications", notificationController::getMyNotifications, Role.USER);
+        app.patch("/api/notifications/{id}/read", notificationController::read, Role.USER);
+
+        app.get("/api/admin/stats/global", adminController::getGlobalSts, Role.ADMIN);
+        app.get("/api/admin/users", adminController::listUsers, Role.ADMIN);
+        app.get("/api/admin/users/{id}", adminController::getUserDetails, Role.ADMIN);
+        app.patch("/api/admin/users/{id}/status", adminController::toggleStatus, Role.ADMIN);
     }
 
     private static TemplateEngine configurarThymeleaf() {

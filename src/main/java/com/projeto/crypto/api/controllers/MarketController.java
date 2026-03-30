@@ -1,7 +1,7 @@
 package com.projeto.crypto.api.controllers;
 
 import com.projeto.crypto.core.usecase.services.CoinService;
-import com.projeto.crypto.infrastructure.external.CoinGeckoClient;
+import com.projeto.crypto.infrastructure.external.clients.CoinGeckoClient;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

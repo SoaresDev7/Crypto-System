@@ -21,7 +21,6 @@ public class UserController {
     }
 
     public void verifyEmail(Context ctx) {
-        // Agora lemos o JSON { "email": "...", "code": "..." }
         var req = ctx.bodyAsClass(VerifyRequest.class);
 
         if (req.email() == null || req.code() == null) {
@@ -33,7 +32,6 @@ public class UserController {
             userService.activateUser(req.email(), req.code());
             ctx.status(HttpStatus.OK).result("Sua conta foi ativada com sucesso!");
         } catch (RuntimeException e) {
-            // Se o código estiver errado ou expirado, o Service lança a exceção
             ctx.status(HttpStatus.BAD_REQUEST).result(e.getMessage());
         }
     }
