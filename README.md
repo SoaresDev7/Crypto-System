@@ -9,6 +9,9 @@ para migrações de banco de dados e PostgreSQL.
 - Tobias Soares
 - Gabriel Cardoso
 
+## Link da apresentação
+https://www.youtube.com/watch?v=4qTtmvi7y5Y
+
 ## Tecnologias Utilizadas
 
 - **Java 17**
